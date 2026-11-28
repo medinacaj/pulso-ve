@@ -1,13 +1,13 @@
 # Estado GitHub automático — medinacaj/pulso-ve
 
-**Consulta UTC:** 2026-11-28 12:57:08 UTC
+**Consulta UTC:** 2026-11-28 18:34:07 UTC
 
 > Solo metadatos GitHub. CI ≠ despliegue, demo ≠ producción, N/D ≠ éxito.
 > Archivo generado: no modificar decisiones, secretos ni registros manuales.
 
 ## Rama predeterminada
 - Rama: `main`
-- SHA: `f088b4c0702e1a9dc1708945e950677d6e2de8c8`
+- SHA: `3901abed20e397ee1666c465dc7f831db406cc3c`
 
 ## PR abiertos
 - [#147](https://github.com/medinacaj/pulso-ve/pull/147) open | SHA `46a0c28084a76cea788530b7be6e6528a71a351e`
@@ -52,16 +52,16 @@
 - [#5](https://github.com/medinacaj/pulso-ve/issues/5)
 
 ## Últimas ejecuciones Actions
-- [46147156168](https://github.com/medinacaj/pulso-ve/actions/runs/46147156168) pending | SHA `84171a89d8e4c3c9cb1211c1ea82abb74b1a38d1`
-- [46147155548](https://github.com/medinacaj/pulso-ve/actions/runs/46147155548) in_progress | SHA `f088b4c0702e1a9dc1708945e950677d6e2de8c8`
-- [46147155547](https://github.com/medinacaj/pulso-ve/actions/runs/46147155547) in_progress | SHA `f088b4c0702e1a9dc1708945e950677d6e2de8c8`
-- [46147155529](https://github.com/medinacaj/pulso-ve/actions/runs/46147155529) in_progress | SHA `f088b4c0702e1a9dc1708945e950677d6e2de8c8`
-- [46147155515](https://github.com/medinacaj/pulso-ve/actions/runs/46147155515) in_progress | SHA `f088b4c0702e1a9dc1708945e950677d6e2de8c8`
+- [46176549020](https://github.com/medinacaj/pulso-ve/actions/runs/46176549020) in_progress | SHA `3901abed20e397ee1666c465dc7f831db406cc3c`
+- [46147156168](https://github.com/medinacaj/pulso-ve/actions/runs/46147156168) skipped | SHA `84171a89d8e4c3c9cb1211c1ea82abb74b1a38d1`
+- [46147155548](https://github.com/medinacaj/pulso-ve/actions/runs/46147155548) success | SHA `f088b4c0702e1a9dc1708945e950677d6e2de8c8`
+- [46147155547](https://github.com/medinacaj/pulso-ve/actions/runs/46147155547) success | SHA `f088b4c0702e1a9dc1708945e950677d6e2de8c8`
+- [46147155529](https://github.com/medinacaj/pulso-ve/actions/runs/46147155529) success | SHA `f088b4c0702e1a9dc1708945e950677d6e2de8c8`
+- [46147155515](https://github.com/medinacaj/pulso-ve/actions/runs/46147155515) success | SHA `f088b4c0702e1a9dc1708945e950677d6e2de8c8`
 - [46146896419](https://github.com/medinacaj/pulso-ve/actions/runs/46146896419) skipped | SHA `84171a89d8e4c3c9cb1211c1ea82abb74b1a38d1`
 - [46146896412](https://github.com/medinacaj/pulso-ve/actions/runs/46146896412) success | SHA `84171a89d8e4c3c9cb1211c1ea82abb74b1a38d1`
 - [46146896409](https://github.com/medinacaj/pulso-ve/actions/runs/46146896409) success | SHA `84171a89d8e4c3c9cb1211c1ea82abb74b1a38d1`
 - [46146896405](https://github.com/medinacaj/pulso-ve/actions/runs/46146896405) success | SHA `84171a89d8e4c3c9cb1211c1ea82abb74b1a38d1`
-- [46146789897](https://github.com/medinacaj/pulso-ve/actions/runs/46146789897) skipped | SHA `f9d1fe6f6b2616ab51bc5d0c0e4859f174abe2d9`
 
 ## Estado del entorno
 - **N/D: despliegue no verificado por GitHub Actions.**
