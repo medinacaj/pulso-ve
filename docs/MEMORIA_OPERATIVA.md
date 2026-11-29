@@ -27,3 +27,7 @@ Ningún paso requiere consultar, sincronizar o actualizar un repositorio central
 - Se incorpora validación de muestras técnicas JSON, ajuste de tarjetas Microsoft RSS a 320/390 px y pruebas HTTP del monitor de salud, además del disparador CI para estas pruebas. Refs #110, #117, #133.
 - Pruebas: los PR de origen tenían CI verde (43705098168, 43714450674, 43714755283), pero no cubren la rama consolidada. CI nueva pendiente; no se ejecutaron pruebas locales ni se desplegó nada.
 - Siguiente acción: validar CI del PR consolidado y revisar cambios; solo entonces fusionar, actualizar los PR originales como sustituidos y verificar staging por separado. Mantener #109 y las autorizaciones operativas abiertas.
+
+## 29-11-2026 — integración confirmada de #154
+
+GitHub confirmó el merge `34e4606e97febcccd7aee0d645ea2109c9a38738` desde HEAD `3c052d9d5489ebb255988b9146170639230a71d2`. CI de ese candidato: 46234896102 y 46234896219, jobs test y verify success; snapshot skipped. #141, #142 y #143 cerrados como sustituidos, ramas conservadas. Sin CI posterior a merge verificada ni despliegue en cPanel. Siguiente acción: QA de staging para #110/#117/#133 y #109; verificar paquete y condiciones de operación reales antes de cierre. El formulario Codex se reubica sobre esta base para evitar usar un SHA anterior.
