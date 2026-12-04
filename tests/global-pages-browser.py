@@ -390,6 +390,25 @@ with sync_playwright() as playwright:
     )
     assert page.url.endswith("/web-pulso-ve/servicios/")
     assert page.locator("#directory-cards .card").count() == 579
+    # Sort moves a favorited card: the same star must retain focus. In a
+    # favorites-only view, a removed star instead focuses the next surviving
+    # star or, after the last removal, the filter that controls the empty view.
+    for width in (320, 390, 1280):
+        page.set_viewport_size({"width": width, "height": 844})
+        page.evaluate("localStorage.removeItem('pulsove:favorites:v1')")
+        page.reload(wait_until="domcontentloaded")
+        page.locator("#directory-sort").select_option("favorites")
+        for slug in ("gmail", "cloudflare"):
+            star = page.locator(f'#directory-cards [data-fav="{slug}"]')
+            star.press("Enter")
+            assert star.evaluate("(el) => document.activeElement === el"), (slug, width)
+        page.locator("#favorites-only").check()
+        stars = page.locator("#directory-cards .card:visible [data-fav]")
+        stars.first.press("Space")
+        assert stars.count() == 1 and stars.first.evaluate("(el) => document.activeElement === el"), width
+        stars.first.press("Space")
+        assert page.locator("#empty-result").is_visible(), width
+        assert page.locator("#favorites-only").evaluate("(el) => document.activeElement === el"), width
     page.goto(ROOT + "servicios/cloudflare/", wait_until="networkidle")
     assert page.get_by_role("heading", name="Cloudflare", exact=True).count() == 1
     assert "Cloudflare, Inc." in page.locator(".profile-panel").first.inner_text()

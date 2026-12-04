@@ -307,19 +307,32 @@ function clientEnhance(){
    const container=document.querySelector('#directory-cards');
    if(!container)return;
    const cards=Array.from(container.querySelectorAll('.card'));
+   const focused=document.activeElement;
+   const focusedCard=container.contains(focused)?focused.closest('.card'):null;
+   const previousVisible=focusedCard?cards.filter((card)=>!card.hidden):[];
+   const previousIndex=previousVisible.indexOf(focusedCard);
+   const originalOrder=cards.slice();
    const nameSort=(a,b)=>a.dataset.name.localeCompare(b.dataset.name,'es');
    cards.sort((a,b)=>{
      if(order==='favorites'){const delta=Number(saved.includes(b.dataset.slug))-Number(saved.includes(a.dataset.slug));if(delta)return delta;}
      if(order==='category'){const delta=a.dataset.category.localeCompare(b.dataset.category,'es');if(delta)return delta;}
      return nameSort(a,b);
    });
-   container.append(...cards);
+   if(cards.some((card,index)=>card!==originalOrder[index]))container.append(...cards);
    for(const el of cards){
      const ok=(!text||el.dataset.name.includes(text)||el.dataset.slug.includes(text))&&(!cat||el.dataset.category===cat)&&(!fav||saved.includes(el.dataset.slug));
      el.hidden=!ok;if(ok)visible++;
    }
    const count=document.querySelector('#result-count');if(count)count.textContent=visible+' servicios';
    const empty=document.querySelector('#empty-result');if(empty)empty.hidden=visible!==0;
+   if(focusedCard){
+     if(!focusedCard.hidden){if(document.activeElement!==focused)focused.focus({preventScroll:true});}
+     else{
+       const next=previousVisible.slice(previousIndex+1).find((card)=>!card.hidden)
+         ||previousVisible.slice(0,Math.max(previousIndex,0)).reverse().find((card)=>!card.hidden);
+       (next?.querySelector('[data-fav]')||document.querySelector(fav?'#favorites-only':'#directory-search'))?.focus();
+     }
+   }
  }
  document.querySelectorAll('[data-fav]').forEach((el)=>el.addEventListener('click',()=>{
    const id=el.dataset.fav;const list=read();
