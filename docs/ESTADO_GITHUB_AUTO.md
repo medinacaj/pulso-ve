@@ -1,15 +1,18 @@
 # Estado GitHub automático — medinacaj/pulso-ve
 
-**Consulta UTC:** 2026-12-03 12:59:45 UTC
+**Consulta UTC:** 2026-12-04 19:29:51 UTC
 
 > Solo metadatos GitHub. CI ≠ despliegue, demo ≠ producción, N/D ≠ éxito.
 > Archivo generado: no modificar decisiones, secretos ni registros manuales.
 
 ## Rama predeterminada
 - Rama: `main`
-- SHA: `6c754a6f84928417030b66fde2d3b3f91e5f0b86`
+- SHA: `5604b69ab1b4f738a404a90fba6593d21fd42ab9`
 
 ## PR abiertos
+- [#160](https://github.com/medinacaj/pulso-ve/pull/160) open | SHA `4c4e744a31343849430c9bd2755bce09c4f3e20a`
+- [#159](https://github.com/medinacaj/pulso-ve/pull/159) open | SHA `493056052f0d0505649a99472f6c2ed66a132716`
+- [#158](https://github.com/medinacaj/pulso-ve/pull/158) open | SHA `bde74c2bd6b6a97ac9f6d2f92126238b3dce0b1b`
 - [#157](https://github.com/medinacaj/pulso-ve/pull/157) draft | SHA `e7968ac13becdd07811ad3228805a49e241e3b4b`
 - [#147](https://github.com/medinacaj/pulso-ve/pull/147) open | SHA `46a0c28084a76cea788530b7be6e6528a71a351e`
 - [#144](https://github.com/medinacaj/pulso-ve/pull/144) open | SHA `2ccc241b26550a7fe0efff3e360ece0dfdfe8a4c`
@@ -50,16 +53,16 @@
 - [#5](https://github.com/medinacaj/pulso-ve/issues/5)
 
 ## Últimas ejecuciones Actions
-- [47111079687](https://github.com/medinacaj/pulso-ve/actions/runs/47111079687) in_progress | SHA `6c754a6f84928417030b66fde2d3b3f91e5f0b86`
-- [46840260254](https://github.com/medinacaj/pulso-ve/actions/runs/46840260254) success | SHA `f535d43781b45083774911abb04a55197e5cc015`
-- [46539638840](https://github.com/medinacaj/pulso-ve/actions/runs/46539638840) success | SHA `211f2f512683c163038451f4aa908f18ea2ff17c`
-- [46536015013](https://github.com/medinacaj/pulso-ve/actions/runs/46536015013) success | SHA `211f2f512683c163038451f4aa908f18ea2ff17c`
-- [46401503342](https://github.com/medinacaj/pulso-ve/actions/runs/46401503342) success | SHA `211f2f512683c163038451f4aa908f18ea2ff17c`
-- [46298009806](https://github.com/medinacaj/pulso-ve/actions/runs/46298009806) success | SHA `39e2eeb07d882315c65eec050eb85703ab5b29fa`
-- [46236526212](https://github.com/medinacaj/pulso-ve/actions/runs/46236526212) skipped | SHA `e7968ac13becdd07811ad3228805a49e241e3b4b`
-- [46236526194](https://github.com/medinacaj/pulso-ve/actions/runs/46236526194) success | SHA `e7968ac13becdd07811ad3228805a49e241e3b4b`
-- [46236384469](https://github.com/medinacaj/pulso-ve/actions/runs/46236384469) success | SHA `85625ae7c88fc66c113e8a08b8b89346db03a0e6`
-- [46236384459](https://github.com/medinacaj/pulso-ve/actions/runs/46236384459) success | SHA `85625ae7c88fc66c113e8a08b8b89346db03a0e6`
+- [47408836266](https://github.com/medinacaj/pulso-ve/actions/runs/47408836266) in_progress | SHA `5604b69ab1b4f738a404a90fba6593d21fd42ab9`
+- [47290001013](https://github.com/medinacaj/pulso-ve/actions/runs/47290001013) success | SHA `4c4e744a31343849430c9bd2755bce09c4f3e20a`
+- [47290001011](https://github.com/medinacaj/pulso-ve/actions/runs/47290001011) skipped | SHA `4c4e744a31343849430c9bd2755bce09c4f3e20a`
+- [47290000979](https://github.com/medinacaj/pulso-ve/actions/runs/47290000979) success | SHA `4c4e744a31343849430c9bd2755bce09c4f3e20a`
+- [47279145641](https://github.com/medinacaj/pulso-ve/actions/runs/47279145641) success | SHA `493056052f0d0505649a99472f6c2ed66a132716`
+- [47279145605](https://github.com/medinacaj/pulso-ve/actions/runs/47279145605) skipped | SHA `493056052f0d0505649a99472f6c2ed66a132716`
+- [47279145571](https://github.com/medinacaj/pulso-ve/actions/runs/47279145571) success | SHA `493056052f0d0505649a99472f6c2ed66a132716`
+- [47270971296](https://github.com/medinacaj/pulso-ve/actions/runs/47270971296) success | SHA `bde74c2bd6b6a97ac9f6d2f92126238b3dce0b1b`
+- [47270971272](https://github.com/medinacaj/pulso-ve/actions/runs/47270971272) success | SHA `bde74c2bd6b6a97ac9f6d2f92126238b3dce0b1b`
+- [47270971226](https://github.com/medinacaj/pulso-ve/actions/runs/47270971226) skipped | SHA `bde74c2bd6b6a97ac9f6d2f92126238b3dce0b1b`
 
 ## Estado del entorno
 - **N/D: despliegue no verificado por GitHub Actions.**
