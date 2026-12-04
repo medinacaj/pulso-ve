@@ -63,6 +63,7 @@ const CSS=[
 '.report-dialog .report-feedback{color:#07565c;font-weight:650;margin-top:12px}',
 '.directory{padding-bottom:70px}.filterbar{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0}.filterbar select{min-height:44px;border:0;border-radius:12px;padding:8px 12px;background:#fff;color:#172033;flex:1;max-width:330px}.result{color:#a7c1ce;font-size:13px}',
 '.footer{border-top:1px solid #233647;padding:34px 0 50px;color:#a8b9ce;font-size:12px;margin-top:20px}.credits{max-width:850px;padding:30px 0 70px}.credits a{color:#70e7d4;text-decoration:underline}',
+'.directory .noresults p{margin:0 0 12px}.directory .reset-home-search{min-height:44px;font:inherit;font-weight:700}.directory .reset-home-search:focus-visible{outline:2px solid currentColor;outline-offset:-4px}',
 '.legal{border-radius:14px;border:1px solid #31516a;background:#102331;padding:16px;color:#cde2ed;font-size:13px}.noresults{padding:22px;background:#102331;border:1px solid #31516a;border-radius:12px}',
 '@media (min-width:760px){.cards{grid-template-columns:repeat(3,minmax(0,1fr))}.card-link{min-height:259px;padding:6px 15px 14px}.card-actions{min-height:46px;padding:7px 15px 0}.star,.report-quick{width:38px;height:38px}.logo-area{height:88px}.logo{width:170px;height:76px}.demo-chart{height:58px}.signal{min-height:111px}.name{font-size:16px}}',
 '@media (min-width:1060px){.cards{grid-template-columns:repeat(6,minmax(0,1fr))}.card-link{min-height:251px;padding:5px 11px 12px}.card-actions{min-height:42px;padding:6px 10px 0}.star,.report-quick{width:34px;height:34px}.logo-area{height:80px}.logo{width:145px;height:70px}.demo-chart{height:54px}.signal{min-height:106px}.name{font-size:14px}}',
@@ -214,9 +215,9 @@ const dirBody='<div class="wrap directory"><div class="hero"><div class="eyebrow
 '<select id="category-filter" aria-label="Filtrar por categoría"><option value="">Todas las categorías</option>'+options+'</select>'+
 '<select id="directory-sort" aria-label="Ordenar servicios"><option value="name">Nombre A–Z</option><option value="category">Por categoría</option><option value="favorites">Favoritos primero</option></select>'+
 '<label class="chip"><input type="checkbox" id="favorites-only"> Solo mis favoritos</label></div>'+
-'<p class="result" id="result-count" aria-live="polite">'+catalog.length+' servicios</p></div>'+
+'<p class="result" id="result-count" role="status">'+catalog.length+' servicios</p></div>'+
 '<ul class="cards" id="directory-cards">'+catalog.map(card).join('')+'</ul>'+
-'<p class="noresults" id="empty-result" hidden>No se encontraron servicios con estos filtros.</p></div>';
+'<div class="noresults" id="empty-result" hidden><p>No se encontraron servicios con estos filtros.</p><button id="reset-directory-filters" class="reset-home-search" type="button">Quitar filtros</button></div></div>';
 const directoryHtml=layout('Directorio global de servicios',dirBody,'Directorio de '+catalog.length+' plataformas, servicios cloud, correo y juegos.');
 const methodologyHtml=layout('Metodología de reportes ciudadanos',methodologyBody(BASE),'Cómo PulsoVE interpreta reportes ciudadanos, fuentes y posibles incidentes.');
 
@@ -318,7 +319,9 @@ function clientEnhance(){
      const ok=(!text||el.dataset.name.includes(text)||el.dataset.slug.includes(text))&&(!cat||el.dataset.category===cat)&&(!fav||saved.includes(el.dataset.slug));
      el.hidden=!ok;if(ok)visible++;
    }
-   const count=document.querySelector('#result-count');if(count)count.textContent=visible+' servicios';
+   const count=document.querySelector('#result-count');
+   const label=visible===1?'1 servicio':visible+' servicios';
+   if(count&&count.textContent!==label)count.textContent=label;
    const empty=document.querySelector('#empty-result');if(empty)empty.hidden=visible!==0;
  }
  document.querySelectorAll('[data-fav]').forEach((el)=>el.addEventListener('click',()=>{
@@ -330,6 +333,14 @@ function clientEnhance(){
  for(const selector of ['#directory-search','#category-filter','#favorites-only','#directory-sort']){
    const field=document.querySelector(selector);field?.addEventListener('input',filterDirectory);field?.addEventListener('change',filterDirectory);
  }
+ document.querySelector('#reset-directory-filters')?.addEventListener('click',()=>{
+   const search=document.querySelector('#directory-search');
+   search.value='';
+   document.querySelector('#category-filter').value='';
+   document.querySelector('#favorites-only').checked=false;
+   filterDirectory();
+   search.focus();
+ });
  const demoDialog=document.querySelector('#demo-report-dialog');
  const reportForm=document.querySelector('#demo-report-form');
  const reportIssue=document.querySelector('#demo-issue');
