@@ -446,5 +446,27 @@ with sync_playwright() as playwright:
     page.set_viewport_size({"width": 390, "height": 844})
     page.screenshot(path="artifacts/global-pages-methodology-390.png", full_page=False, animations="disabled")
 
+    # Changes to demo favorites must update the other open directory without a reload.
+    other = context.new_page()
+    mirror = context.new_page()
+    other.goto(ROOT + "servicios/")
+    mirror.goto(ROOT + "servicios/")
+    other.evaluate("localStorage.removeItem('pulsove:favorites:v1')")
+    mirror.locator("#favorites-only").check()
+    mirror.locator("#empty-result").wait_for()
+    other.locator("#directory-search").fill("Cloudflare")
+    other.locator("[data-fav=cloudflare]").click()
+    mirrored_favorite = mirror.locator("[data-fav=cloudflare]")
+    mirrored_favorite.wait_for()
+    assert mirrored_favorite.get_attribute("aria-pressed") == "true"
+    mirrored_favorite.focus()
+    other.evaluate("localStorage.clear()")
+    mirror.locator("#empty-result").wait_for()
+    assert mirror.locator("#favorites-only").evaluate("(el) => el === document.activeElement")
+    assert mirrored_favorite.get_attribute("aria-pressed") == "false"
+    assert mirror.locator("#result-count").inner_text() == "0 servicios"
+    other.close()
+    mirror.close()
+
     print("PASS: 579 services; logos exclusive with fallback, 579 quick-report modal actions, simulated form without backend, responsive cards and no external requests")
     browser.close()
