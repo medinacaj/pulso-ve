@@ -27,8 +27,14 @@ if (binary === 'psql') {
   const isDrift = restored && process.env.FIXTURE === 'ddl';
   if (process.env.FIXTURE !== 'legacy') console.log('\\\\restrict ' + key);
   console.log('-- PostgreSQL database dump');
-  console.log('CREATE TABLE public.reports (id integer);');
-  if (!isDrift) console.log('ALTER TABLE public.reports ADD CONSTRAINT example_ck CHECK (id > 0);');
+  const records = [
+    '-- Name: reports; Type: TABLE; Schema: public; Owner: -\\n--\\nCREATE TABLE public.reports (id integer);',
+    '-- Name: report_dates; Type: VIEW; Schema: public; Owner: -\\n--\\nCREATE VIEW public.report_dates AS SELECT 1;'
+  ];
+  if (!isDrift) records.push('-- Name: example_ck; Type: CHECK CONSTRAINT; Schema: public; Owner: -\\n--\\nALTER TABLE public.reports ADD CONSTRAINT example_ck CHECK (id > 0);');
+  if (restored && process.env.FIXTURE === 'reordered') records.reverse();
+  console.log(records.join('\\n\\n--\\n'));
+  console.log('\\n--\\n-- PostgreSQL database dump complete\\n--');
   if (process.env.FIXTURE !== 'legacy') console.log('\\\\unrestrict ' + key);
 } else if (!['pg_dump','pg_restore','createdb','dropdb','rm'].includes(binary)) {
   process.exit(98);
@@ -60,6 +66,11 @@ test('same schema with distinct restriction keys passes', t => {
 
 test('same schema from older client without restriction keys passes', t => {
   const r = run(t, 'legacy');
+  assert.equal(r.status, 0, r.stderr);
+});
+
+test('restored named schema entries may appear in a different order', t => {
+  const r = run(t, 'reordered');
   assert.equal(r.status, 0, r.stderr);
 });
 

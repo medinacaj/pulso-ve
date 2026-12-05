@@ -43,7 +43,21 @@ function schemaFingerprint(db) {
   const ddl = cmd('pg_dump', '-U', 'ci', '-d', db, '--schema-only', '--no-owner', '--no-acl')
     .split('\n').filter(line => !/^\\(?:restrict|unrestrict) [A-Za-z0-9]+$/.test(line)).join('\n');
   assert.match(ddl, /^-- PostgreSQL database dump$/m, 'Expected a schema dump');
-  return createHash('sha256').update(ddl).digest('hex');
+  // Independent objects can have different OIDs/dependency ordering after a
+  // restore. Compare named pg_dump entries, preserving the SQL order in each.
+  const entries = new Map();
+  const records = ddl.split(/^-- Name: /m);
+  records.shift(); // pg_dump session preamble is not a schema object.
+  assert.ok(records.length > 0, 'Schema dump must contain named objects');
+  for (const record of records) {
+    const [identity, ...body] = record.split('\n');
+    // Remove dump framing only; leave object statements and comments untouched.
+    const sql = body.join('\n').split(/^-- PostgreSQL database dump complete$/m)[0]
+      .replace(/(?:\n--\s*)+$/, '').trimEnd();
+    assert.ok(!entries.has(identity), 'Unexpected duplicate schema dump entry');
+    entries.set(identity, createHash('sha256').update(sql).digest('hex'));
+  }
+  return entries;
 }
 function fingerprint(db, table) {
   const [schema, name] = table.split('.');
@@ -71,8 +85,15 @@ try {
     '-d', restoredName, dumpPath);
   const recovered = tableNames(restoredName);
   assert.deepEqual(recovered, originals, 'Restored table inventory differs from original');
-  assert.ok(schemaFingerprint(restoredName) === schemaFingerprint('pulsove_ci'),
-    'Restored schema differs from original');
+  const originalSchema = schemaFingerprint('pulsove_ci');
+  const restoredSchema = schemaFingerprint(restoredName);
+  const changed = [...new Set([...originalSchema.keys(), ...restoredSchema.keys()])]
+    .filter(key => originalSchema.get(key) !== restoredSchema.get(key));
+  // Report only object count/types, never names or DDL.
+  const summary = [...new Set(changed.map(key => key.match(/; Type: ([A-Z ]+);/)?.[1] ?? 'UNKNOWN'))]
+    .sort().join(', ');
+  assert.ok(changed.length === 0,
+    'Restored schema differs from original: ' + changed.length + ' entries (' + summary + ')');
   for (const table of originals) {
     assert.equal(fingerprint(restoredName, table), fingerprint('pulsove_ci', table),
       'Restored data fingerprint differs for ' + table);
