@@ -287,6 +287,13 @@ const creditsHtml=layout('Créditos de marcas',creditBody,'Créditos de logotipo
 /** This function is stringified verbatim into the static demonstration. */
 function clientEnhance(){
  const KEY='pulsove:favorites:v1';
+ const searchText=(value)=>value.normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase('es').trim();
+ const searchKeys=new WeakMap();
+ function matchesSearch(card,query){
+   if(!query)return true;
+   if(!searchKeys.has(card))searchKeys.set(card,[searchText(card.dataset.name),searchText(card.dataset.slug)]);
+   return searchKeys.get(card).some((key)=>key.includes(query));
+ }
  function read(){try{const x=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(x)?x.filter((slug)=>typeof slug==='string').slice(0,80):[]}catch{return []}}
  function refresh(){
    const saved=read();
@@ -299,7 +306,7 @@ function clientEnhance(){
    if(document.querySelector('#favorites-only'))filterDirectory();
  }
  function filterDirectory(){
-   const text=(document.querySelector('#directory-search')?.value||'').trim().toLocaleLowerCase('es');
+   const text=searchText(document.querySelector('#directory-search')?.value||'');
    const cat=document.querySelector('#category-filter')?.value||'';
    const fav=!!document.querySelector('#favorites-only')?.checked;
    const order=document.querySelector('#directory-sort')?.value||'name';
@@ -315,7 +322,7 @@ function clientEnhance(){
    });
    container.append(...cards);
    for(const el of cards){
-     const ok=(!text||el.dataset.name.includes(text)||el.dataset.slug.includes(text))&&(!cat||el.dataset.category===cat)&&(!fav||saved.includes(el.dataset.slug));
+     const ok=matchesSearch(el,text)&&(!cat||el.dataset.category===cat)&&(!fav||saved.includes(el.dataset.slug));
      el.hidden=!ok;if(ok)visible++;
    }
    const count=document.querySelector('#result-count');if(count)count.textContent=visible+' servicios';
@@ -390,13 +397,13 @@ function clientEnhance(){
  const quick=document.querySelector('#quicksearch');
  const homeFilters=Array.from(document.querySelectorAll('[data-home-filter]'));
  function filterHome(){
-   const query=(quick?.value||'').toLocaleLowerCase('es').trim();
+   const query=searchText(quick?.value||'');
    const selected=homeFilters.find(el=>el.getAttribute('aria-pressed')==='true')?.dataset.homeFilter||'';
    let count=0;
    document.querySelectorAll('main .group').forEach((group)=>{
      let visible=0;
      group.querySelectorAll('.card').forEach((card)=>{
-       const ok=(!query||card.dataset.name.includes(query)||card.dataset.slug.includes(query))&&(!selected||card.dataset.category===selected);
+       const ok=matchesSearch(card,query)&&(!selected||card.dataset.category===selected);
        card.hidden=!ok;
        if(ok){visible++;count++;}
      });
@@ -420,13 +427,14 @@ function clientEnhance(){
    filterHome();quick?.focus();
  });
  document.addEventListener('keydown',(event)=>{
+   if(event.defaultPrevented||event.isComposing)return;
    if(event.key==='/'&&!event.altKey&&!event.ctrlKey&&!event.metaKey){
      const tag=document.activeElement?.tagName;
      if(tag!=='INPUT'&&tag!=='TEXTAREA'&&tag!=='SELECT'&&quick){
        event.preventDefault();quick.focus();
      }
-   } else if(event.key==='Escape'&&document.activeElement===quick){
-     if(quick)quick.value='';filterHome();quick?.blur();
+   } else if(event.key==='Escape'&&document.activeElement===quick&&quick.value){
+     event.preventDefault();quick.value='';filterHome();
    }
  });
  if(document.querySelector('#directory-sort'))filterDirectory();
