@@ -3,7 +3,9 @@ from pathlib import Path
 import shutil
 from playwright.sync_api import sync_playwright
 
-ROOT = "http://127.0.0.1:3434/web-pulso-ve/"
+import os
+ROOT = os.environ.get("PULSO_TEST_ROOT", "http://127.0.0.1:3434/web-pulso-ve/")
+ORIGIN = ROOT.split("/web-pulso-ve/", 1)[0] + "/"
 with sync_playwright() as playwright:
     chrome = shutil.which("google-chrome") or shutil.which("google-chrome-stable") or shutil.which("chromium")
     assert chrome, "Chromium executable unavailable"
@@ -11,7 +13,7 @@ with sync_playwright() as playwright:
     context = browser.new_context(viewport={"width": 390, "height": 844})
     page = context.new_page()
     remote = []
-    page.on("request", lambda request: remote.append(request.url) if not request.url.startswith("http://127.0.0.1:3434/") else None)
+    page.on("request", lambda request: remote.append(request.url) if not request.url.startswith(ORIGIN) else None)
     response = page.goto(ROOT, wait_until="networkidle")
     assert response and response.status == 200
     # Compact header stays one row, with the theme icon accessible above cards.
@@ -115,10 +117,11 @@ with sync_playwright() as playwright:
     page.locator("#quicksearch").blur()
     page.keyboard.press("/")
     assert page.locator("#quicksearch").evaluate("(el) => document.activeElement === el")
-    page.locator("#quicksearch").fill("fortnite")
+    page.locator("#quicksearch").fill("FórTniTE")
     assert page.locator("main .card:visible").count() >= 1
     page.keyboard.press("Escape")
     assert page.locator("main .card:visible").count() == 60
+    assert page.locator("#quicksearch").evaluate("(el) => document.activeElement === el")
     theme = page.locator("#theme-toggle")
     assert theme.get_attribute("aria-label") == "Cambiar a modo oscuro"
     assert theme.locator("svg[aria-hidden=true]").count() == 1
@@ -327,12 +330,38 @@ with sync_playwright() as playwright:
     page.locator("#directory-sort").select_option("favorites")
     assert page.locator("#directory-cards .card").first.get_attribute("data-slug") == "cloudflare", "Favorited platform should be first"
     page.locator("#directory-sort").select_option("name")
-    page.locator("#directory-search").fill("outlook")
+    page.locator("#directory-search").fill("OútLoOk")
     assert page.locator("#directory-cards .card:visible").count() == 1
     assert page.locator("#directory-cards .card:visible .name").inner_text() == "Outlook"
     page.locator("#directory-search").fill("")
     page.locator("#category-filter").select_option("videojuegos")
     assert page.locator("#directory-cards .card:visible").count() >= 20
+    # Recover from an empty intersection with one keyboard action, without
+    # losing the sort preference or moving beyond the mobile viewport.
+    page.locator("#directory-sort").select_option("category")
+    for width in (320, 1280):
+        page.set_viewport_size({"width": width, "height": 844})
+        search = page.locator("#directory-search")
+        category = page.locator("#category-filter")
+        favorites_only = page.locator("#favorites-only")
+        search.fill("zzzz-no-coincide")
+        category.select_option("videojuegos")
+        favorites_only.check()
+        empty = page.locator("#empty-result")
+        assert empty.is_visible()
+        assert page.get_by_role("status").filter(has_text="0 servicios").count() == 1
+        reset = empty.get_by_role("button", name="Quitar filtros")
+        assert reset.is_visible()
+        assert reset.evaluate("(el) => el.getBoundingClientRect().right <= innerWidth")
+        reset.press("Enter")
+        assert empty.is_hidden()
+        assert search.evaluate("(el) => document.activeElement === el")
+        assert search.input_value() == "" and category.input_value() == ""
+        assert not favorites_only.is_checked()
+        assert page.locator("#directory-sort").input_value() == "category"
+        assert page.locator("#directory-cards .card:visible").count() == 579
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.locator("#directory-sort").select_option("name")
     # Every service card should open a full independent profile, not filter the directory.
     page.locator("#directory-search").fill("")
     page.locator("#category-filter").select_option("")
@@ -390,6 +419,25 @@ with sync_playwright() as playwright:
     )
     assert page.url.endswith("/web-pulso-ve/servicios/")
     assert page.locator("#directory-cards .card").count() == 579
+    # Sort moves a favorited card: the same star must retain focus. In a
+    # favorites-only view, a removed star instead focuses the next surviving
+    # star or, after the last removal, the filter that controls the empty view.
+    for width in (320, 390, 1280):
+        page.set_viewport_size({"width": width, "height": 844})
+        page.evaluate("localStorage.removeItem('pulsove:favorites:v1')")
+        page.reload(wait_until="domcontentloaded")
+        page.locator("#directory-sort").select_option("favorites")
+        for slug in ("gmail", "cloudflare"):
+            star = page.locator(f'#directory-cards [data-fav="{slug}"]')
+            star.press("Enter")
+            assert star.evaluate("(el) => document.activeElement === el"), (slug, width)
+        page.locator("#favorites-only").check()
+        stars = page.locator("#directory-cards .card:visible [data-fav]")
+        stars.first.press("Space")
+        assert stars.count() == 1 and stars.first.evaluate("(el) => document.activeElement === el"), width
+        stars.first.press("Space")
+        assert page.locator("#empty-result").is_visible(), width
+        assert page.locator("#favorites-only").evaluate("(el) => document.activeElement === el"), width
     page.goto(ROOT + "servicios/cloudflare/", wait_until="networkidle")
     assert page.get_by_role("heading", name="Cloudflare", exact=True).count() == 1
     assert "Cloudflare, Inc." in page.locator(".profile-panel").first.inner_text()
@@ -426,6 +474,28 @@ with sync_playwright() as playwright:
         assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2"), ("methodology overflow", width)
     page.set_viewport_size({"width": 390, "height": 844})
     page.screenshot(path="artifacts/global-pages-methodology-390.png", full_page=False, animations="disabled")
+
+    # Changes to demo favorites must update the other open directory without a reload.
+    other = context.new_page()
+    mirror = context.new_page()
+    other.goto(ROOT + "servicios/")
+    mirror.goto(ROOT + "servicios/")
+    other.evaluate("localStorage.removeItem('pulsove:favorites:v1')")
+    mirror.locator("#favorites-only").check()
+    mirror.locator("#empty-result").wait_for()
+    other.locator("#directory-search").fill("Cloudflare")
+    other.locator("[data-fav=cloudflare]").click()
+    mirrored_favorite = mirror.locator("[data-fav=cloudflare]")
+    mirrored_favorite.wait_for()
+    assert mirrored_favorite.get_attribute("aria-pressed") == "true"
+    mirrored_favorite.focus()
+    other.evaluate("localStorage.clear()")
+    mirror.locator("#empty-result").wait_for()
+    assert mirror.locator("#favorites-only").evaluate("(el) => el === document.activeElement")
+    assert mirrored_favorite.get_attribute("aria-pressed") == "false"
+    assert mirror.locator("#result-count").inner_text() == "0 servicios"
+    other.close()
+    mirror.close()
 
     print("PASS: 579 services; logos exclusive with fallback, 579 quick-report modal actions, simulated form without backend, responsive cards and no external requests")
     browser.close()
