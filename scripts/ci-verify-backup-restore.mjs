@@ -4,7 +4,7 @@
  */
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 
 const url = new URL(process.env.DATABASE_URL || 'postgresql://invalid/');
 const container = process.env.POSTGRES_CONTAINER_ID || '';
@@ -37,6 +37,14 @@ function quote(name) {
   assert.match(name, /^[a-zA-Z_][a-zA-Z0-9_]*$/, 'Unexpected table identifier');
   return '"' + name + '"';
 }
+function schemaFingerprint(db) {
+  // Same pg_dump executable and PostgreSQL service on both sides. Newer clients
+  // emit a fresh psql restriction key per dump; strip only those two control lines.
+  const ddl = cmd('pg_dump', '-U', 'ci', '-d', db, '--schema-only', '--no-owner', '--no-acl')
+    .split('\n').filter(line => !/^\\(?:restrict|unrestrict) [A-Za-z0-9]+$/.test(line)).join('\n');
+  assert.match(ddl, /^-- PostgreSQL database dump$/m, 'Expected a schema dump');
+  return createHash('sha256').update(ddl).digest('hex');
+}
 function fingerprint(db, table) {
   const [schema, name] = table.split('.');
   const qualified = quote(schema) + '.' + quote(name);
@@ -63,11 +71,13 @@ try {
     '-d', restoredName, dumpPath);
   const recovered = tableNames(restoredName);
   assert.deepEqual(recovered, originals, 'Restored table inventory differs from original');
+  assert.ok(schemaFingerprint(restoredName) === schemaFingerprint('pulsove_ci'),
+    'Restored schema differs from original');
   for (const table of originals) {
     assert.equal(fingerprint(restoredName, table), fingerprint('pulsove_ci', table),
       'Restored data fingerprint differs for ' + table);
   }
-  console.log('Synthetic backup and restore verified: ' + originals.length + ' tables, including Drizzle history.');
+  console.log('Synthetic backup and restore verified: ' + originals.length + ' tables, full schema, and Drizzle history.');
 } finally {
   if (created) {
     try { cmd('dropdb', '-U', 'ci', '--if-exists', '--force', restoredName); }

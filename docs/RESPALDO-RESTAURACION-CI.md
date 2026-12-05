@@ -1,6 +1,6 @@
 # PulsoVE: ensayo de restauración sintética en CI
 
-Este control usa PostgreSQL 16 efímero de GitHub Actions. No se conecta al hosting ni a cuentas externas: aplica las migraciones versionadas de `drizzle/`, importa catálogo demostrativo, genera reportes sintéticos mediante pruebas API, crea un `pg_dump` custom, restaura a **otra base de datos temporal** y compara tablas, cantidades y huellas de contenido (incluido el historial de Drizzle).
+Este control usa PostgreSQL 16 efímero de GitHub Actions. No se conecta al hosting ni a cuentas externas: aplica las migraciones versionadas de `drizzle/`, importa catálogo demostrativo, genera reportes sintéticos mediante pruebas API, crea un `pg_dump` custom, restaura a **otra base de datos temporal** y compara tablas, huellas de contenido (incluido el historial de Drizzle) y el esquema volcado por el mismo cliente PostgreSQL (incluidos índices, restricciones, vistas y valores predeterminados). La comparación del esquema no incluye propietarios ni permisos, que se excluyen deliberadamente del ensayo. Las pruebas del verificador simulan un cambio de restricción con filas idénticas y comprueban que se rechaza.
 
 - La ejecución requiere `CI=true`, `ALLOW_SYNTHETIC_RESTORE_TEST=1`, usuario `ci`, nombre `pulsove_ci`, hostname local y el ID del contenedor de PostgreSQL que levanta la propia acción.
 - El archivo de respaldo permanece dentro del contenedor de CI; no se publica como artefacto y se elimina junto con la base restaurada.
