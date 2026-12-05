@@ -53,7 +53,7 @@ export function ServiceGrid({ services }: { services: DirectoryService[] }) {
           aria-pressed={favoritesOnly}
           onClick={() => setFavoritesOnly((current) => !current)}
           className={`inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pulse-500 ${favoritesOnly
-            ? 'border-pulse-600 bg-pulse-600 text-white'
+            ? 'border-pulse-700 bg-pulse-700 text-white'
             : 'border-border bg-surface text-ink hover:bg-bg'}`}
         >
           <span aria-hidden="true">☆</span>
@@ -97,7 +97,7 @@ export function ServiceGrid({ services }: { services: DirectoryService[] }) {
                   <div className="min-w-0">
                     <p className="truncate font-semibold">{s.name}</p>
                     <p className="truncate text-xs text-ink-muted">{s.categoryName}</p>
-                    {s.surgeScore > 0 && <p className="mt-1 text-xs font-medium text-brand-600">↗ Reportes en aumento</p>}
+                    {s.surgeScore > 0 && <p className="mt-1 text-xs font-medium text-link">↗ Reportes en aumento</p>}
                   </div>
                 </div>
                 <div className="flex min-w-0 flex-wrap items-center gap-2 pl-[60px] sm:shrink-0 sm:justify-end sm:gap-3 sm:pl-0">
@@ -132,7 +132,7 @@ export function ServiceGrid({ services }: { services: DirectoryService[] }) {
                   <div className="min-w-0 flex-1">
                     <p className="line-clamp-2 font-semibold leading-snug">{s.name}</p>
                     <p className="mt-1 truncate text-xs text-ink-muted">{s.categoryName}</p>
-                    {s.surgeScore > 0 && <p className="mt-1 text-xs font-medium text-brand-600">↗ Reportes en aumento</p>}
+                    {s.surgeScore > 0 && <p className="mt-1 text-xs font-medium text-link">↗ Reportes en aumento</p>}
                   </div>
                 </div>
                 {s.description && <p className="line-clamp-2 text-sm text-ink-muted">{s.description}</p>}

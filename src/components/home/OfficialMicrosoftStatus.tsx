@@ -22,7 +22,7 @@ export async function OfficialMicrosoftStatus() {
   return (
     <section className="border-t border-border bg-surface/50" aria-labelledby="microsoft-official-status">
       <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-pulse-600">Fuentes oficiales</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">Fuentes oficiales</p>
         <h2 id="microsoft-official-status" className="mt-1 font-display text-xl font-semibold sm:text-2xl">
           Estado publicado por Microsoft
         </h2>
@@ -44,7 +44,7 @@ export async function OfficialMicrosoftStatus() {
                 <p className="mt-3 text-xs text-ink-muted">Publicación: {timestamp(feed.publishedAt)}</p>
                 <p className="mt-1 text-xs text-ink-muted">Actualización del feed: {timestamp(feed.updatedAt)}</p>
                 <a href={feed.statusUrl} target="_blank" rel="noopener noreferrer"
-                  className="mt-3 inline-block text-sm font-medium text-brand-600 underline-offset-2 hover:underline">
+                  className="mt-3 inline-block text-sm font-medium text-link underline-offset-2 hover:underline">
                   Consultar fuente oficial
                 </a>
               </li>
