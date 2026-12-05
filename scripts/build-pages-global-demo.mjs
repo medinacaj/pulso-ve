@@ -63,6 +63,7 @@ const CSS=[
 '.report-dialog .report-feedback{color:#07565c;font-weight:650;margin-top:12px}',
 '.directory{padding-bottom:70px}.filterbar{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0}.filterbar select{min-height:44px;border:0;border-radius:12px;padding:8px 12px;background:#fff;color:#172033;flex:1;max-width:330px}.result{color:#a7c1ce;font-size:13px}',
 '.footer{border-top:1px solid #233647;padding:34px 0 50px;color:#a8b9ce;font-size:12px;margin-top:20px}.credits{max-width:850px;padding:30px 0 70px}.credits a{color:#70e7d4;text-decoration:underline}',
+'.directory .noresults p{margin:0 0 12px}.directory .reset-home-search{min-height:44px;font:inherit;font-weight:700}.directory .reset-home-search:focus-visible{outline:2px solid currentColor;outline-offset:-4px}',
 '.legal{border-radius:14px;border:1px solid #31516a;background:#102331;padding:16px;color:#cde2ed;font-size:13px}.noresults{padding:22px;background:#102331;border:1px solid #31516a;border-radius:12px}',
 '@media (min-width:760px){.cards{grid-template-columns:repeat(3,minmax(0,1fr))}.card-link{min-height:259px;padding:6px 15px 14px}.card-actions{min-height:46px;padding:7px 15px 0}.star,.report-quick{width:38px;height:38px}.logo-area{height:88px}.logo{width:170px;height:76px}.demo-chart{height:58px}.signal{min-height:111px}.name{font-size:16px}}',
 '@media (min-width:1060px){.cards{grid-template-columns:repeat(6,minmax(0,1fr))}.card-link{min-height:251px;padding:5px 11px 12px}.card-actions{min-height:42px;padding:6px 10px 0}.star,.report-quick{width:34px;height:34px}.logo-area{height:80px}.logo{width:145px;height:70px}.demo-chart{height:54px}.signal{min-height:106px}.name{font-size:14px}}',
@@ -214,9 +215,9 @@ const dirBody='<div class="wrap directory"><div class="hero"><div class="eyebrow
 '<select id="category-filter" aria-label="Filtrar por categoría"><option value="">Todas las categorías</option>'+options+'</select>'+
 '<select id="directory-sort" aria-label="Ordenar servicios"><option value="name">Nombre A–Z</option><option value="category">Por categoría</option><option value="favorites">Favoritos primero</option></select>'+
 '<label class="chip"><input type="checkbox" id="favorites-only"> Solo mis favoritos</label></div>'+
-'<p class="result" id="result-count" aria-live="polite">'+catalog.length+' servicios</p></div>'+
+'<p class="result" id="result-count" role="status">'+catalog.length+' servicios</p></div>'+
 '<ul class="cards" id="directory-cards">'+catalog.map(card).join('')+'</ul>'+
-'<p class="noresults" id="empty-result" hidden>No se encontraron servicios con estos filtros.</p></div>';
+'<div class="noresults" id="empty-result" hidden><p>No se encontraron servicios con estos filtros.</p><button id="reset-directory-filters" class="reset-home-search" type="button">Quitar filtros</button></div></div>';
 const directoryHtml=layout('Directorio global de servicios',dirBody,'Directorio de '+catalog.length+' plataformas, servicios cloud, correo y juegos.');
 const methodologyHtml=layout('Metodología de reportes ciudadanos',methodologyBody(BASE),'Cómo PulsoVE interpreta reportes ciudadanos, fuentes y posibles incidentes.');
 
@@ -287,6 +288,13 @@ const creditsHtml=layout('Créditos de marcas',creditBody,'Créditos de logotipo
 /** This function is stringified verbatim into the static demonstration. */
 function clientEnhance(){
  const KEY='pulsove:favorites:v1';
+ const searchText=(value)=>value.normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase('es').trim();
+ const searchKeys=new WeakMap();
+ function matchesSearch(card,query){
+   if(!query)return true;
+   if(!searchKeys.has(card))searchKeys.set(card,[searchText(card.dataset.name),searchText(card.dataset.slug)]);
+   return searchKeys.get(card).some((key)=>key.includes(query));
+ }
  function read(){try{const x=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(x)?x.filter((slug)=>typeof slug==='string').slice(0,80):[]}catch{return []}}
  function refresh(){
    const saved=read();
@@ -299,7 +307,7 @@ function clientEnhance(){
    if(document.querySelector('#favorites-only'))filterDirectory();
  }
  function filterDirectory(){
-   const text=(document.querySelector('#directory-search')?.value||'').trim().toLocaleLowerCase('es');
+   const text=searchText(document.querySelector('#directory-search')?.value||'');
    const cat=document.querySelector('#category-filter')?.value||'';
    const fav=!!document.querySelector('#favorites-only')?.checked;
    const order=document.querySelector('#directory-sort')?.value||'name';
@@ -307,19 +315,34 @@ function clientEnhance(){
    const container=document.querySelector('#directory-cards');
    if(!container)return;
    const cards=Array.from(container.querySelectorAll('.card'));
+   const focused=document.activeElement;
+   const focusedCard=container.contains(focused)?focused.closest('.card'):null;
+   const previousVisible=focusedCard?cards.filter((card)=>!card.hidden):[];
+   const previousIndex=previousVisible.indexOf(focusedCard);
+   const originalOrder=cards.slice();
    const nameSort=(a,b)=>a.dataset.name.localeCompare(b.dataset.name,'es');
    cards.sort((a,b)=>{
      if(order==='favorites'){const delta=Number(saved.includes(b.dataset.slug))-Number(saved.includes(a.dataset.slug));if(delta)return delta;}
      if(order==='category'){const delta=a.dataset.category.localeCompare(b.dataset.category,'es');if(delta)return delta;}
      return nameSort(a,b);
    });
-   container.append(...cards);
+   if(cards.some((card,index)=>card!==originalOrder[index]))container.append(...cards);
    for(const el of cards){
-     const ok=(!text||el.dataset.name.includes(text)||el.dataset.slug.includes(text))&&(!cat||el.dataset.category===cat)&&(!fav||saved.includes(el.dataset.slug));
+     const ok=matchesSearch(el,text)&&(!cat||el.dataset.category===cat)&&(!fav||saved.includes(el.dataset.slug));
      el.hidden=!ok;if(ok)visible++;
    }
-   const count=document.querySelector('#result-count');if(count)count.textContent=visible+' servicios';
+   const count=document.querySelector('#result-count');
+   const label=visible===1?'1 servicio':visible+' servicios';
+   if(count&&count.textContent!==label)count.textContent=label;
    const empty=document.querySelector('#empty-result');if(empty)empty.hidden=visible!==0;
+   if(focusedCard){
+     if(!focusedCard.hidden){if(document.activeElement!==focused)focused.focus({preventScroll:true});}
+     else{
+       const next=previousVisible.slice(previousIndex+1).find((card)=>!card.hidden)
+         ||previousVisible.slice(0,Math.max(previousIndex,0)).reverse().find((card)=>!card.hidden);
+       (next?.querySelector('[data-fav]')||document.querySelector(fav?'#favorites-only':'#directory-search'))?.focus();
+     }
+   }
  }
  document.querySelectorAll('[data-fav]').forEach((el)=>el.addEventListener('click',()=>{
    const id=el.dataset.fav;const list=read();
@@ -327,9 +350,22 @@ function clientEnhance(){
    try{localStorage.setItem(KEY,JSON.stringify(updated))}catch{}
    refresh();
  }));
+ // Synchronize the demo's local favorites across tabs without writing back.
+ window.addEventListener('storage',(event)=>{
+   if(event.storageArea===window.localStorage&&(event.key===KEY||event.key===null))refresh();
+ });
+ window.addEventListener('pageshow',(event)=>{if(event.persisted)refresh();});
  for(const selector of ['#directory-search','#category-filter','#favorites-only','#directory-sort']){
    const field=document.querySelector(selector);field?.addEventListener('input',filterDirectory);field?.addEventListener('change',filterDirectory);
  }
+ document.querySelector('#reset-directory-filters')?.addEventListener('click',()=>{
+   const search=document.querySelector('#directory-search');
+   search.value='';
+   document.querySelector('#category-filter').value='';
+   document.querySelector('#favorites-only').checked=false;
+   filterDirectory();
+   search.focus();
+ });
  const demoDialog=document.querySelector('#demo-report-dialog');
  const reportForm=document.querySelector('#demo-report-form');
  const reportIssue=document.querySelector('#demo-issue');
@@ -390,13 +426,13 @@ function clientEnhance(){
  const quick=document.querySelector('#quicksearch');
  const homeFilters=Array.from(document.querySelectorAll('[data-home-filter]'));
  function filterHome(){
-   const query=(quick?.value||'').toLocaleLowerCase('es').trim();
+   const query=searchText(quick?.value||'');
    const selected=homeFilters.find(el=>el.getAttribute('aria-pressed')==='true')?.dataset.homeFilter||'';
    let count=0;
    document.querySelectorAll('main .group').forEach((group)=>{
      let visible=0;
      group.querySelectorAll('.card').forEach((card)=>{
-       const ok=(!query||card.dataset.name.includes(query)||card.dataset.slug.includes(query))&&(!selected||card.dataset.category===selected);
+       const ok=matchesSearch(card,query)&&(!selected||card.dataset.category===selected);
        card.hidden=!ok;
        if(ok){visible++;count++;}
      });
@@ -420,13 +456,14 @@ function clientEnhance(){
    filterHome();quick?.focus();
  });
  document.addEventListener('keydown',(event)=>{
+   if(event.defaultPrevented||event.isComposing)return;
    if(event.key==='/'&&!event.altKey&&!event.ctrlKey&&!event.metaKey){
      const tag=document.activeElement?.tagName;
      if(tag!=='INPUT'&&tag!=='TEXTAREA'&&tag!=='SELECT'&&quick){
        event.preventDefault();quick.focus();
      }
-   } else if(event.key==='Escape'&&document.activeElement===quick){
-     if(quick)quick.value='';filterHome();quick?.blur();
+   } else if(event.key==='Escape'&&document.activeElement===quick&&quick.value){
+     event.preventDefault();quick.value='';filterHome();
    }
  });
  if(document.querySelector('#directory-sort'))filterDirectory();
