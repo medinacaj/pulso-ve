@@ -87,7 +87,12 @@ function schemaFingerprint(db) {
     const [kind, ns, name, sub, definition] = JSON.parse(line);
     const key = JSON.stringify([kind, ns, name, sub]);
     assert.ok(!entries.has(key), 'Unexpected duplicate schema catalog entry');
-    entries.set(key, createHash('sha256').update(JSON.stringify(definition)).digest('hex'));
+    entries.set(key, { digest: createHash('sha256').update(JSON.stringify(definition)).digest('hex'),
+      // Diagnose only the single CHECK defined in committed migration 0002; no catalog SQL or values.
+      castShape: key === '["constraint","public","service_comments","service_comments_moderation_check"]'
+        ? String(definition[0]).replace(/'[^']*'/g, "'?'").replace(/\bservice_comments\b|\bmoderation_status\b/g, 'column')
+          .match(/^CHECK [A-Z() ?'=a-z:\[\],]+$/)?.[0].replace(/[^()=:\[\],']/g, '')
+        : undefined });
   }
   assert.ok(entries.size > 0, 'Schema catalog must contain objects');
   return entries;
@@ -121,7 +126,12 @@ try {
   const originalSchema = schemaFingerprint('pulsove_ci');
   const restoredSchema = schemaFingerprint(restoredName);
   const changed = [...new Set([...originalSchema.keys(), ...restoredSchema.keys()])]
-    .filter(key => originalSchema.get(key) !== restoredSchema.get(key));
+    .filter(key => originalSchema.get(key)?.digest !== restoredSchema.get(key)?.digest);
+  for (const key of changed) {
+    const before = originalSchema.get(key), after = restoredSchema.get(key);
+    if (before?.castShape || after?.castShape)
+      console.log('Versioned CHECK punctuation before/after: ' + (before?.castShape ?? '-') + '/' + (after?.castShape ?? '-'));
+  }
   // Report only object count/types, never names or DDL.
   const summary = [...new Set(changed.map(key => JSON.parse(key)[0]))]
     .sort().join(', ');
