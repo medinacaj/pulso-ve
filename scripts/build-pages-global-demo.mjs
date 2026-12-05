@@ -340,6 +340,11 @@ function clientEnhance(){
    try{localStorage.setItem(KEY,JSON.stringify(updated))}catch{}
    refresh();
  }));
+ // Synchronize the demo's local favorites across tabs without writing back.
+ window.addEventListener('storage',(event)=>{
+   if(event.storageArea===window.localStorage&&(event.key===KEY||event.key===null))refresh();
+ });
+ window.addEventListener('pageshow',(event)=>{if(event.persisted)refresh();});
  for(const selector of ['#directory-search','#category-filter','#favorites-only','#directory-sort']){
    const field=document.querySelector(selector);field?.addEventListener('input',filterDirectory);field?.addEventListener('change',filterDirectory);
  }
