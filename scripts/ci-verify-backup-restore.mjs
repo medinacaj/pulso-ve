@@ -38,25 +38,58 @@ function quote(name) {
   return '"' + name + '"';
 }
 function schemaFingerprint(db) {
-  // Same pg_dump executable and PostgreSQL service on both sides. Newer clients
-  // emit a fresh psql restriction key per dump; strip only those two control lines.
-  const ddl = cmd('pg_dump', '-U', 'ci', '-d', db, '--schema-only', '--no-owner', '--no-acl')
-    .split('\n').filter(line => !/^\\(?:restrict|unrestrict) [A-Za-z0-9]+$/.test(line)).join('\n');
-  assert.match(ddl, /^-- PostgreSQL database dump$/m, 'Expected a schema dump');
-  // Independent objects can have different OIDs/dependency ordering after a
-  // restore. Compare named pg_dump entries, preserving the SQL order in each.
+  // Catalog identity/definitions exclude OIDs, dump order and session directives.
+  const schema = query(db, `WITH relations AS (
+    SELECT c.*, n.nspname AS ns
+    FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname IN ('public', 'drizzle') AND c.relkind IN ('r','p','v','m','S','f')
+  ), objects AS (
+    SELECT 'relation' AS kind, r.ns, r.relname::text AS name, '' AS sub,
+      jsonb_build_array(r.relkind, r.relpersistence, r.reloptions, a.amname,
+        r.relrowsecurity, r.relforcerowsecurity,
+        CASE WHEN r.relkind IN ('v','m') THEN pg_get_viewdef(r.oid, false) END,
+        CASE WHEN r.relkind = 'p' THEN pg_get_partkeydef(r.oid) END,
+        pg_get_expr(r.relpartbound, r.oid)) AS definition
+    FROM relations r LEFT JOIN pg_am a ON a.oid = r.relam
+    UNION ALL
+    SELECT 'column', r.ns, r.relname, c.attname,
+      jsonb_build_array(c.attnum, format_type(c.atttypid, c.atttypmod), c.attnotnull,
+        c.attidentity, c.attgenerated, nc.nspname, co.collname, pg_get_expr(d.adbin, d.adrelid))
+    FROM relations r JOIN pg_attribute c ON c.attrelid = r.oid
+    LEFT JOIN pg_attrdef d ON d.adrelid = r.oid AND d.adnum = c.attnum
+    LEFT JOIN pg_collation co ON co.oid = c.attcollation
+    LEFT JOIN pg_namespace nc ON nc.oid = co.collnamespace
+    WHERE c.attnum > 0 AND NOT c.attisdropped
+    UNION ALL
+    SELECT 'constraint', r.ns, r.relname, c.conname,
+      jsonb_build_array(pg_get_constraintdef(c.oid, false), c.convalidated)
+    FROM relations r JOIN pg_constraint c ON c.conrelid = r.oid
+    UNION ALL
+    SELECT 'index', r.ns, r.relname, i.relname,
+      jsonb_build_array(pg_get_indexdef(i.oid, 0, false), x.indisvalid, x.indisready)
+    FROM relations r JOIN pg_index x ON x.indrelid = r.oid JOIN pg_class i ON i.oid = x.indexrelid
+    UNION ALL
+    SELECT 'trigger', r.ns, r.relname, t.tgname,
+      jsonb_build_array(pg_get_triggerdef(t.oid, false), t.tgenabled)
+    FROM relations r JOIN pg_trigger t ON t.tgrelid = r.oid WHERE NOT t.tgisinternal
+    UNION ALL
+    SELECT 'sequence', r.ns, r.relname, '', jsonb_build_array(format_type(s.seqtypid, NULL),
+      s.seqstart, s.seqincrement, s.seqmax, s.seqmin, s.seqcache, s.seqcycle)
+    FROM relations r JOIN pg_sequence s ON s.seqrelid = r.oid
+    UNION ALL
+    SELECT 'enum', n.nspname, t.typname, '', jsonb_agg(e.enumlabel ORDER BY e.enumsortorder)
+    FROM pg_enum e JOIN pg_type t ON t.oid = e.enumtypid JOIN pg_namespace n ON n.oid = t.typnamespace
+    WHERE n.nspname IN ('public', 'drizzle') GROUP BY n.nspname, t.typname
+  )
+  SELECT jsonb_build_array(kind, ns, name, sub, definition) FROM objects ORDER BY kind, ns, name, sub`);
   const entries = new Map();
-  const records = ddl.split(/^-- Name: /m);
-  records.shift(); // pg_dump session preamble is not a schema object.
-  assert.ok(records.length > 0, 'Schema dump must contain named objects');
-  for (const record of records) {
-    const [identity, ...body] = record.split('\n');
-    // Remove dump framing only; leave object statements and comments untouched.
-    const sql = body.join('\n').split(/^-- PostgreSQL database dump complete$/m)[0]
-      .replace(/(?:\n--\s*)+$/, '').trimEnd();
-    assert.ok(!entries.has(identity), 'Unexpected duplicate schema dump entry');
-    entries.set(identity, createHash('sha256').update(sql).digest('hex'));
+  for (const line of schema.split('\n').filter(Boolean)) {
+    const [kind, ns, name, sub, definition] = JSON.parse(line);
+    const key = JSON.stringify([kind, ns, name, sub]);
+    assert.ok(!entries.has(key), 'Unexpected duplicate schema catalog entry');
+    entries.set(key, createHash('sha256').update(JSON.stringify(definition)).digest('hex'));
   }
+  assert.ok(entries.size > 0, 'Schema catalog must contain objects');
   return entries;
 }
 function fingerprint(db, table) {
@@ -90,7 +123,7 @@ try {
   const changed = [...new Set([...originalSchema.keys(), ...restoredSchema.keys()])]
     .filter(key => originalSchema.get(key) !== restoredSchema.get(key));
   // Report only object count/types, never names or DDL.
-  const summary = [...new Set(changed.map(key => key.match(/; Type: ([A-Z ]+);/)?.[1] ?? 'UNKNOWN'))]
+  const summary = [...new Set(changed.map(key => JSON.parse(key)[0]))]
     .sort().join(', ');
   assert.ok(changed.length === 0,
     'Restored schema differs from original: ' + changed.length + ' entries (' + summary + ')');
@@ -98,7 +131,7 @@ try {
     assert.equal(fingerprint(restoredName, table), fingerprint('pulsove_ci', table),
       'Restored data fingerprint differs for ' + table);
   }
-  console.log('Synthetic backup and restore verified: ' + originals.length + ' tables, full schema, and Drizzle history.');
+  console.log('Synthetic backup and restore verified: ' + originals.length + ' tables, schema catalog, and Drizzle history.');
 } finally {
   if (created) {
     try { cmd('dropdb', '-U', 'ci', '--if-exists', '--force', restoredName); }

@@ -15,27 +15,23 @@ fs.appendFileSync(process.env.FIXTURE_LOG, binary + '\\n');
 const restored = args.some(arg => arg.startsWith('pulsove_ci_restore_'));
 if (binary === 'psql') {
   const sql = args.at(-1);
-  if (sql.includes('information_schema')) {
+  if (sql.includes('WITH relations AS')) {
+    const rows = [
+      ['relation','public','reports','',['r']],
+      ['column','public','reports','id',[1,'integer',true]],
+      ['relation','public','report_dates','',['v','SELECT 1']]
+    ];
+    if (!(restored && process.env.FIXTURE === 'ddl'))
+      rows.push(['constraint','public','reports','example_ck',['CHECK (id > 0)', true]]);
+    if (restored && process.env.FIXTURE === 'reordered') rows.reverse();
+    console.log(rows.map(row => JSON.stringify(row)).join('\\n'));
+  } else if (sql.includes('information_schema')) {
     console.log(['drizzle.__drizzle_migrations', 'public.services', 'public.states',
       'public.reports', 'public.incidents', 'public.service_comments',
       ...Array.from({length: 11}, (_, n) => 'public.extra_' + n)].join('\\n'));
   } else if (sql.includes('row_to_json')) {
     console.log(restored && process.env.FIXTURE === 'rows' ? '1:changed' : '1:matching');
   } else console.log('1');
-} else if (binary === 'pg_dump' && args.includes('--schema-only')) {
-  const key = restored ? 'SecondFixtureKey' : 'FirstFixtureKey';
-  const isDrift = restored && process.env.FIXTURE === 'ddl';
-  if (process.env.FIXTURE !== 'legacy') console.log('\\\\restrict ' + key);
-  console.log('-- PostgreSQL database dump');
-  const records = [
-    '-- Name: reports; Type: TABLE; Schema: public; Owner: -\\n--\\nCREATE TABLE public.reports (id integer);',
-    '-- Name: report_dates; Type: VIEW; Schema: public; Owner: -\\n--\\nCREATE VIEW public.report_dates AS SELECT 1;'
-  ];
-  if (!isDrift) records.push('-- Name: example_ck; Type: CHECK CONSTRAINT; Schema: public; Owner: -\\n--\\nALTER TABLE public.reports ADD CONSTRAINT example_ck CHECK (id > 0);');
-  if (restored && process.env.FIXTURE === 'reordered') records.reverse();
-  console.log(records.join('\\n\\n--\\n'));
-  console.log('\\n--\\n-- PostgreSQL database dump complete\\n--');
-  if (process.env.FIXTURE !== 'legacy') console.log('\\\\unrestrict ' + key);
 } else if (!['pg_dump','pg_restore','createdb','dropdb','rm'].includes(binary)) {
   process.exit(98);
 }
@@ -57,19 +53,14 @@ function run(t, mode, database = 'postgresql://ci:ci@localhost:5432/pulsove_ci')
   return { ...result, calls: readFileSync(log, 'utf8').trim().split('\n').filter(Boolean) };
 }
 
-test('same schema with distinct restriction keys passes', t => {
+test('same schema catalog passes', t => {
   const r = run(t, 'identical');
   assert.equal(r.status, 0, r.stderr);
-  assert.match(r.stdout, /17 tables, full schema/);
+  assert.match(r.stdout, /17 tables, schema catalog/);
   assert.deepEqual(r.calls.slice(-2), ['dropdb', 'rm']);
 });
 
-test('same schema from older client without restriction keys passes', t => {
-  const r = run(t, 'legacy');
-  assert.equal(r.status, 0, r.stderr);
-});
-
-test('restored named schema entries may appear in a different order', t => {
+test('restored schema catalog entries may appear in a different order', t => {
   const r = run(t, 'reordered');
   assert.equal(r.status, 0, r.stderr);
 });
