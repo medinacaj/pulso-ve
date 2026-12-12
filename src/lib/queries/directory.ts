@@ -2,7 +2,7 @@ import { serviceNameMatches } from '@/lib/queries/service-name-search';
 import { and, asc, eq, sql } from 'drizzle-orm';
 import { db } from '@/lib/db/client';
 import { services, categories, reports, incidents } from '@/lib/db/schema';
-import { statusForService } from './status';
+import { statusesForServices } from './status';
 import type { OperationalStatus } from '@/lib/engine/status-bands';
 import { getRecentSurgeScores } from './report-surges';
 
@@ -82,14 +82,18 @@ export async function getDirectoryServices(params: {
     .groupBy(services.id, categories.slug, categories.name)
     .orderBy(asc(services.name));
 
-  const surgeByServiceId = await getRecentSurgeScores();
-  let withStatus: DirectoryService[] = await Promise.all(
-    rows.map(async ({ id, ...rest }) => ({
-      ...rest,
-      surgeScore: surgeByServiceId.get(id) ?? 0,
-      status: await statusForService(id),
-    })),
-  );
+  if (rows.length === 0) return { services: [], total: 0 };
+
+  const [surgeByServiceId, statusByServiceId] = await Promise.all([
+    getRecentSurgeScores(),
+    statusesForServices(rows.map(row => row.id)),
+  ]);
+
+  let withStatus: DirectoryService[] = rows.map(({ id, ...rest }) => ({
+    ...rest,
+    surgeScore: surgeByServiceId.get(id) ?? 0,
+    status: statusByServiceId.get(id) ?? 'insufficient_data',
+  }));
 
   if (params.status) {
     withStatus = withStatus.filter((s) => s.status === params.status);

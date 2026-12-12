@@ -1,37 +1,7 @@
-import { and, desc, eq, ne } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, ne } from 'drizzle-orm';
 import { db } from '@/lib/db/client';
 import { incidents, aggregatedWindows } from '@/lib/db/schema';
 import { STATUS_LABELS_ES, type OperationalStatus } from '@/lib/engine/status-bands';
-
-/**
- * Estado visible de un servicio cuando no se necesita el detalle completo
- * (confianza, incidentId, etc. — eso lo da getServiceStatusDetail). Para
- * listados (inicio, directorio) basta con el estado derivado de un
- * incidente abierto, o insufficient_data si no hay ninguno.
- */
-export async function statusForService(serviceId: string): Promise<OperationalStatus> {
-  const [openIncident] = await db
-    .select({ status: incidents.status })
-    .from(incidents)
-    .where(and(eq(incidents.serviceId, serviceId), ne(incidents.status, 'resolved')))
-    .limit(1);
-
-  if (!openIncident) return 'insufficient_data';
-
-  switch (openIncident.status) {
-    case 'possible':
-      return 'possible_outage';
-    case 'detected':
-      return 'outage_detected';
-    case 'high_confidence':
-    case 'confirmed':
-      return 'outage_high_confidence';
-    case 'recovering':
-      return 'possible_outage';
-    default:
-      return 'insufficient_data';
-  }
-}
 
 // incidents.status (brief, sección 7.5/9.6) -> OperationalStatus visible.
 // 'resolved' no debería llegar aquí (se filtra antes con ne('resolved')),
@@ -47,6 +17,21 @@ const INCIDENT_STATUS_TO_OPERATIONAL: Record<
   recovering: 'possible_outage',
   resolved: 'normal',
 };
+
+const openIncidentRecency = [desc(incidents.startedAt), desc(incidents.id)] as const;
+
+/** One query for the list. No open incident still means insufficient data. */
+export async function statusesForServices(serviceIds: readonly string[]): Promise<Map<string, OperationalStatus>> {
+  if (serviceIds.length === 0) return new Map();
+
+  const rows = await db
+    .selectDistinctOn([incidents.serviceId], { serviceId: incidents.serviceId, status: incidents.status })
+    .from(incidents)
+    .where(and(inArray(incidents.serviceId, serviceIds), ne(incidents.status, 'resolved')))
+    .orderBy(asc(incidents.serviceId), ...openIncidentRecency);
+
+  return new Map(rows.map(row => [row.serviceId, INCIDENT_STATUS_TO_OPERATIONAL[row.status]]));
+}
 
 export interface ServiceStatusDetail {
   status: OperationalStatus;
@@ -87,7 +72,7 @@ export async function getServiceStatusDetail(serviceId: string): Promise<Service
     .select()
     .from(incidents)
     .where(and(eq(incidents.serviceId, serviceId), ne(incidents.status, 'resolved')))
-    .orderBy(desc(incidents.startedAt))
+    .orderBy(...openIncidentRecency)
     .limit(1);
 
   if (openIncident) {

@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, gte, inArray, ne, sql } from 'drizzle-orm';
 import { db } from '@/lib/db/client';
 import { services, categories, reports, incidents } from '@/lib/db/schema';
-import { statusForService } from './status';
+import { statusesForServices } from './status';
 import type { OperationalStatus } from '@/lib/engine/status-bands';
 import { pickFeaturedServices, selectWorldwideSpotlights, toHourlySeries, type HourlyReportRow } from './home-trends';
 import { getRecentSurgeScores } from './report-surges';
@@ -40,15 +40,16 @@ export async function getHomeData() {
     .groupBy(services.id, categories.slug, categories.name)
     .orderBy(asc(services.name));
 
-  const surgeByServiceId = await getRecentSurgeScores(now);
+  const [surgeByServiceId, statusByServiceId] = await Promise.all([
+    getRecentSurgeScores(now),
+    statusesForServices(serviceRows.map(row => row.id)),
+  ]);
 
-  const servicesWithStatus: ServiceSummary[] = await Promise.all(
-    serviceRows.map(async ({ id, ...rest }) => ({
-      ...rest,
-      surgeScore: surgeByServiceId.get(id) ?? 0,
-      status: await statusForService(id),
-    })),
-  );
+  const servicesWithStatus: ServiceSummary[] = serviceRows.map(({ id, ...rest }) => ({
+    ...rest,
+    surgeScore: surgeByServiceId.get(id) ?? 0,
+    status: statusByServiceId.get(id) ?? 'insufficient_data',
+  }));
 
   const hasAnyActivity = servicesWithStatus.some((s) => s.reportsLast24h > 0);
   const hasRapidSurge = servicesWithStatus.some((s) => s.surgeScore > 0);
