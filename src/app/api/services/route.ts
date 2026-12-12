@@ -31,7 +31,7 @@ async function handleGET(request: Request) {
       .from(services)
       .innerJoin(categories, eq(categories.id, services.categoryId))
       .where(where)
-      .orderBy(asc(services.name))
+      .orderBy(asc(services.name), asc(services.slug))
       .limit(limit)
       .offset(offset),
     db

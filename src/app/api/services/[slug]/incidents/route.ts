@@ -18,7 +18,7 @@ async function handleGET(request: Request, { params }: { params: Promise<{ slug:
     .select()
     .from(incidents)
     .where(eq(incidents.serviceId, service.id))
-    .orderBy(desc(incidents.startedAt))
+    .orderBy(desc(incidents.startedAt), desc(incidents.id))
     .limit(limit)
     .offset(offset);
 

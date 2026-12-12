@@ -56,7 +56,7 @@ async function handleGET(request: Request) {
     .from(incidents)
     .innerJoin(services, eq(services.id, incidents.serviceId))
     .where(where)
-    .orderBy(desc(incidents.startedAt))
+    .orderBy(desc(incidents.startedAt), desc(incidents.id))
     .limit(limit)
     .offset(offset);
 

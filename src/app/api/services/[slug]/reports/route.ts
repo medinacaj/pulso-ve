@@ -34,7 +34,7 @@ async function handleGET(request: Request, { params }: { params: Promise<{ slug:
     .innerJoin(issueTypes, eq(issueTypes.id, reports.issueTypeId))
     .innerJoin(states, eq(states.id, reports.stateId))
     .where(eq(reports.serviceId, service.id))
-    .orderBy(desc(reports.createdAt))
+    .orderBy(desc(reports.createdAt), desc(reports.id))
     .limit(limit)
     .offset(offset);
 
