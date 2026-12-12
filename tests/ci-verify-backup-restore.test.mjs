@@ -23,6 +23,13 @@ if (binary === 'psql') {
     ];
     if (!(restored && process.env.FIXTURE === 'ddl'))
       rows.push(['constraint','public','reports','example_ck',['CHECK (id > 0)', true]]);
+    if (['cast-layout', 'changed-check', 'changed-validation'].includes(process.env.FIXTURE)) {
+      const source = "CHECK (((moderation_status)::text = ANY ((ARRAY['pending'::character varying, 'approved'::character varying, 'rejected'::character varying])::text[])))";
+      let recovered = "CHECK (((moderation_status)::text = ANY (ARRAY[('pending'::character varying)::text, ('approved'::character varying)::text, ('rejected'::character varying)::text])))";
+      if (process.env.FIXTURE === 'changed-check') recovered = recovered.replace("'rejected'", "'published'");
+      rows.push(['constraint', 'public', 'service_comments', 'service_comments_moderation_check',
+        [restored ? recovered : source, !(restored && process.env.FIXTURE === 'changed-validation')]]);
+    }
     if (restored && process.env.FIXTURE === 'reordered') rows.reverse();
     console.log(rows.map(row => JSON.stringify(row)).join('\\n'));
   } else if (sql.includes('information_schema')) {
@@ -85,4 +92,22 @@ test('nonlocal database refused before any commands', t => {
   assert.equal(r.status, 1, r.stderr);
   assert.match(r.stderr, /Remote DB forbidden/);
   assert.deepEqual(r.calls, []);
+});
+
+test('PostgreSQL 16 dump and restore can move varchar-to-text casts inside the moderation array', t => {
+  const r = run(t, 'cast-layout');
+  assert.equal(r.status, 0, r.stderr);
+});
+
+test('a change to accepted moderation values still fails', t => {
+  const r = run(t, 'changed-check');
+  assert.equal(r.status, 1, r.stderr);
+  assert.match(r.stderr, /Restored schema differs.*constraint/);
+  assert.deepEqual(r.calls.slice(-2), ['dropdb', 'rm']);
+});
+
+test('a change to the moderation check validation flag still fails', t => {
+  const r = run(t, 'changed-validation');
+  assert.equal(r.status, 1, r.stderr);
+  assert.match(r.stderr, /Restored schema differs.*constraint/);
 });

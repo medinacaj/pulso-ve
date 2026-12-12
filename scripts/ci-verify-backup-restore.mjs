@@ -37,6 +37,14 @@ function quote(name) {
   assert.match(name, /^[a-zA-Z_][a-zA-Z0-9_]*$/, 'Unexpected table identifier');
   return '"' + name + '"';
 }
+// PostgreSQL 16 can recreate migration 0002's CHECK with the same
+// varchar-to-text cast on each array element instead of on the full array.
+// Recognize only these two complete definitions for this one named CHECK.
+// Everything else (other values, operators, and the validation flag) stays exact.
+const moderationCheckValues = ["'pending'", "'approved'", "'rejected'"];
+const moderationCheckOriginal = `CHECK (((moderation_status)::text = ANY ((ARRAY[${moderationCheckValues.map(value => value + '::character varying').join(', ')}])::text[])))`;
+const moderationCheckRestored = `CHECK (((moderation_status)::text = ANY (ARRAY[${moderationCheckValues.map(value => '(' + value + '::character varying)::text').join(', ')}])))`;
+
 function schemaFingerprint(db) {
   // Catalog identity/definitions exclude OIDs, dump order and session directives.
   const schema = query(db, `WITH relations AS (
@@ -87,12 +95,12 @@ function schemaFingerprint(db) {
     const [kind, ns, name, sub, definition] = JSON.parse(line);
     const key = JSON.stringify([kind, ns, name, sub]);
     assert.ok(!entries.has(key), 'Unexpected duplicate schema catalog entry');
-    entries.set(key, { digest: createHash('sha256').update(JSON.stringify(definition)).digest('hex'),
-      // Diagnose only the single CHECK defined in committed migration 0002; no catalog SQL or values.
-      castShape: key === '["constraint","public","service_comments","service_comments_moderation_check"]'
-        ? String(definition[0]).replace(/'[^']*'/g, "'?'").replace(/\bservice_comments\b|\bmoderation_status\b/g, 'column')
-          .match(/^CHECK [A-Z() ?'=a-z:\[\],]+$/)?.[0].replace(/[^()=:\[\],']/g, '')
-        : undefined });
+    const canonical = kind === 'constraint' && ns === 'public' &&
+      name === 'service_comments' && sub === 'service_comments_moderation_check' &&
+      definition[0] === moderationCheckRestored
+      ? [moderationCheckOriginal, ...definition.slice(1)]
+      : definition;
+    entries.set(key, createHash('sha256').update(JSON.stringify(canonical)).digest('hex'));
   }
   assert.ok(entries.size > 0, 'Schema catalog must contain objects');
   return entries;
@@ -126,12 +134,7 @@ try {
   const originalSchema = schemaFingerprint('pulsove_ci');
   const restoredSchema = schemaFingerprint(restoredName);
   const changed = [...new Set([...originalSchema.keys(), ...restoredSchema.keys()])]
-    .filter(key => originalSchema.get(key)?.digest !== restoredSchema.get(key)?.digest);
-  for (const key of changed) {
-    const before = originalSchema.get(key), after = restoredSchema.get(key);
-    if (before?.castShape || after?.castShape)
-      console.log('Versioned CHECK punctuation before/after: ' + (before?.castShape ?? '-') + '/' + (after?.castShape ?? '-'));
-  }
+    .filter(key => originalSchema.get(key) !== restoredSchema.get(key));
   // Report only object count/types, never names or DDL.
   const summary = [...new Set(changed.map(key => JSON.parse(key)[0]))]
     .sort().join(', ');
