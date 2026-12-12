@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 import test from 'node:test';
 import { prepareCpanel } from '../scripts/prepare-cpanel.mjs';
@@ -12,6 +13,11 @@ async function fixture(run) {
     await writeFile(path.join(root, 'scripts/preflight-namecheap.mjs'), 'console.log("preflight");');
     await mkdir(path.join(root, 'docs'), { recursive: true });
     await writeFile(path.join(root, 'docs/DESPLIEGUE-NAMECHEAP.md'), '# Guía');
+    await file(root, 'drizzle/meta/_journal.json', JSON.stringify({
+      dialect: 'postgresql', entries: [{ tag: '0000_fixture', when: 1000 }],
+    }));
+    await file(root, 'drizzle/0000_fixture.sql', 'select 1;\n');
+
     await run(root);
   } finally {
     await rm(root, { recursive: true, force: true });
@@ -35,6 +41,12 @@ test('prepara el runtime standalone con los assets, preservando server.js', asyn
     assert.match(await readFile(path.join(dir, 'server.js'), 'utf8'), /runtime/);
     assert.match(await readFile(path.join(dir, 'preflight-namecheap.mjs'), 'utf8'), /preflight/);
     assert.equal(await readFile(path.join(dir, 'INSTALACION-NAMECHEAP.md'), 'utf8'), '# Guía');
+    const manifest = JSON.parse(await readFile(path.join(dir, 'MIGRACIONES-ESPERADAS.json'), 'utf8'));
+    assert.deepEqual(manifest, {
+      version: 1,
+      migrations: [{ when: 1000, hash: createHash('sha256').update('select 1;\n').digest('hex') }],
+    });
+
     assert.equal(await readFile(path.join(dir, '.next/static/css/app.css'), 'utf8'), '.app{}');
     assert.equal(await readFile(path.join(dir, 'public/icons/favicon.svg'), 'utf8'), '<svg/>');
 
@@ -69,5 +81,14 @@ test('funciona si no existe carpeta public', async () => {
     await file(root, '.next/static/chunks/app.js', 'ok');
     await prepareCpanel(root);
     assert.equal(await readFile(path.join(root, '.next/standalone/.next/static/chunks/app.js'), 'utf8'), 'ok');
+  });
+});
+
+test('rechaza un paquete nuevo si falta un SQL del journal', async () => {
+  await fixture(async (root) => {
+    await file(root, '.next/standalone/server.js', 'ok');
+    await file(root, '.next/static/chunks/app.js', 'ok');
+    await rm(path.join(root, 'drizzle/0000_fixture.sql'));
+    await assert.rejects(prepareCpanel(root), /manifiesto de migraciones/);
   });
 });

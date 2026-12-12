@@ -1,4 +1,6 @@
-import { access, cp, readdir } from 'node:fs/promises';
+import { access, cp, readFile, readdir, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { MIGRATION_MANIFEST_FILE, validateMigrationManifest } from './preflight-namecheap.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -29,6 +31,24 @@ async function rejectEnvironmentFiles(folder, relative = '') {
   }
 }
 
+async function buildMigrationManifest(root) {
+  try {
+    const folder = path.join(root, 'drizzle');
+    const journal = JSON.parse(await readFile(path.join(folder, 'meta', '_journal.json'), 'utf8'));
+    if (journal.dialect !== 'postgresql' || !Array.isArray(journal.entries)) throw new Error();
+    const migrations = await Promise.all(journal.entries.map(async ({ tag, when }) => {
+      if (typeof tag !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9_-]*$/.test(tag)) throw new Error();
+      const sql = await readFile(path.join(folder, tag + '.sql'), 'utf8');
+      return { when, hash: createHash('sha256').update(sql).digest('hex') };
+    }));
+    const manifest = { version: 1, migrations };
+    validateMigrationManifest(manifest);
+    return manifest;
+  } catch {
+    throw new Error('No se pudo generar el manifiesto de migraciones desde el journal y sus archivos SQL');
+  }
+}
+
 /**
  * Stage the already-built Next.js standalone artifact for Namecheap cPanel.
  * Does not build, upload, migrate, run cron, or connect to production.
@@ -55,6 +75,7 @@ export async function prepareCpanel(root = process.cwd()) {
     throw new Error('Falta docs/DESPLIEGUE-NAMECHEAP.md para incluir la guía de instalación.');
   }
 
+  const manifest = await buildMigrationManifest(sourceRoot);
   await rejectEnvironmentFiles(standalone);
   if (await exists(publicAssets)) await rejectEnvironmentFiles(publicAssets, 'public');
 
@@ -73,6 +94,7 @@ export async function prepareCpanel(root = process.cwd()) {
   // Copy read-only startup preflight into application root for the hosting owner.
   await cp(preflight, path.join(standalone, 'preflight-namecheap.mjs'));
   await cp(deployGuide, path.join(standalone, 'INSTALACION-NAMECHEAP.md'));
+  await writeFile(path.join(standalone, MIGRATION_MANIFEST_FILE), JSON.stringify(manifest, null, 2) + '\n');
   await rejectEnvironmentFiles(standalone);
   return standalone;
 }

@@ -4,7 +4,35 @@
  * Prints no secrets or internal database hostnames.
  */
 import { fileURLToPath } from 'node:url';
+import { readFile } from 'node:fs/promises';
 import path from 'node:path';
+
+export const MIGRATION_MANIFEST_FILE = 'MIGRACIONES-ESPERADAS.json';
+
+export function validateMigrationManifest(manifest) {
+  if (manifest?.version !== 1 || !Array.isArray(manifest.migrations) || !manifest.migrations.length) {
+    throw new Error('Manifiesto de migraciones inválido');
+  }
+  let previous = 0;
+  for (const row of manifest.migrations) {
+    if (!Number.isSafeInteger(row?.when) || row.when <= previous ||
+        typeof row.hash !== 'string' || !/^[0-9a-f]{64}$/.test(row.hash)) {
+      throw new Error('Manifiesto de migraciones inválido');
+    }
+    previous = row.when;
+  }
+}
+
+export function compareMigrationHistory(expected, rows) {
+  const hashes = new Map(expected.map(({ when, hash }) => [String(when), hash]));
+  const seen = new Set();
+  for (const entry of rows) {
+    const when = String(entry.when);
+    if (seen.has(when) || hashes.get(when) !== entry.hash || !hashes.has(when)) return 'mismatch';
+    seen.add(when);
+  }
+  return seen.size === hashes.size ? 'matches' : 'missing';
+}
 
 export function validateNamecheapConfiguration(env = process.env, nodeVersion = process.versions.node) {
   const failures = [];
@@ -94,9 +122,19 @@ export function validateNamecheapConfiguration(env = process.env, nodeVersion = 
 
 export async function runNamecheapPreflight() {
   const result = validateNamecheapConfiguration();
-  const database = { connected: false, compatible: false, schemaPresent: false };
-
-  if (result.failures.length === 0) {
+  const database = { connected: false, compatible: false, schemaPresent: false, migrationHistory: 'not_checked' };
+  let exitCode = result.failures.length ? 1 : 0;
+  let manifest;
+  if (exitCode === 0) {
+    try {
+      manifest = JSON.parse(await readFile(new URL(MIGRATION_MANIFEST_FILE, import.meta.url), 'utf8'));
+      validateMigrationManifest(manifest);
+    } catch {
+      exitCode = 1;
+      result.failures.push('Manifiesto de migraciones ausente o inválido; volver a preparar el paquete');
+    }
+  }
+  if (exitCode === 0) {
     let client;
     try {
       const { default: postgres } = await import('postgres');
@@ -106,26 +144,55 @@ export async function runNamecheapPreflight() {
         idle_timeout: 5,
       });
 
-      const [info] = await client`
-        select current_setting('server_version_num')::int as version,
-          to_regclass('public.services') is not null as services,
-          to_regclass('public.technical_checks') is not null as technical_checks
-      `;
-      database.connected = true;
-      database.compatible = Number(info.version) >= 160000;
-      database.schemaPresent = Boolean(info.services && info.technical_checks);
-      if (!database.compatible) result.failures.push('PostgreSQL 16+ no disponible');
-      if (!database.schemaPresent) result.failures.push('Migraciones requeridas; esquema incompleto');
-    } catch {
-      result.failures.push('No es posible verificar PostgreSQL con la conexión configurada');
+      await client.begin('read only', async tx => {
+        const [info] = await tx`
+          select current_setting('server_version_num')::int as version,
+            to_regclass('public.services') is not null as services,
+            to_regclass('public.technical_checks') is not null as technical_checks
+        `;
+        database.connected = true;
+        database.compatible = Number(info.version) >= 160000;
+        database.schemaPresent = Boolean(info.services && info.technical_checks);
+        if (!database.compatible) {
+          exitCode = 4;
+          result.failures.push('PostgreSQL 16+ no disponible');
+          return;
+        }
+        if (!database.schemaPresent) {
+          exitCode = 3;
+          database.migrationHistory = 'missing';
+          result.failures.push('Migraciones requeridas; esquema incompleto');
+          return;
+        }
+        const rows = await tx`select created_at::text as "when", hash from drizzle.__drizzle_migrations`;
+        database.migrationHistory = compareMigrationHistory(manifest.migrations, rows);
+        if (database.migrationHistory !== 'matches') {
+          exitCode = 3;
+          result.failures.push(database.migrationHistory === 'missing'
+            ? 'Faltan migraciones esperadas para este paquete'
+            : 'El historial de migraciones difiere del esperado para este paquete');
+        }
+      });
+    } catch (error) {
+      if (error?.code === '42501') {
+        exitCode = 2;
+        database.migrationHistory = 'unreadable';
+        result.failures.push('El usuario configurado no puede leer el historial de migraciones');
+      } else if (error?.code === '42P01' || error?.code === '3F000') {
+        exitCode = 3;
+        database.migrationHistory = 'missing';
+        result.failures.push('No se encontró el historial de migraciones de Drizzle');
+      } else {
+        exitCode = 4;
+        result.failures.push('No fue posible verificar PostgreSQL con la configuración indicada');
+      }
     } finally {
       if (client) await client.end({ timeout: 2 }).catch(() => {});
     }
   }
 
-  const ok = result.failures.length === 0;
   console.log(JSON.stringify({
-    status: ok ? 'configuration_checks_passed' : 'blocked',
+    status: exitCode === 0 ? 'configuration_checks_passed' : 'blocked',
     checks: {
       node: process.versions.node,
       database,
@@ -134,15 +201,15 @@ export async function runNamecheapPreflight() {
     },
     note: 'No verifica DNS, TLS público, cron, correo, MFA de usuario, alertas, restauración o aptitud de producción',
   }, null, 2));
-  return ok;
+  return exitCode;
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   runNamecheapPreflight().then(
-    (passed) => { if (!passed) process.exitCode = 1; },
+    (code) => { process.exitCode = code; },
     () => {
       console.error('Preflight no concluyó. Revisar configuración privada.');
-      process.exitCode = 1;
+      process.exitCode = 4;
     },
   );
 }

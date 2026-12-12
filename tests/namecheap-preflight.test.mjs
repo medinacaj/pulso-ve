@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { validateNamecheapConfiguration } from '../scripts/preflight-namecheap.mjs';
+import { compareMigrationHistory, validateMigrationManifest, validateNamecheapConfiguration } from '../scripts/preflight-namecheap.mjs';
 
 const base = {
   NODE_ENV: 'production',
@@ -82,4 +82,21 @@ test('cuentas públicas no se declaran listas sin token, proveedor y remitente',
   assert.deepEqual(valid.failures, []);
   assert.ok(valid.warnings.some((message) => message.includes('SPF/DKIM/DMARC')));
   assert.equal(JSON.stringify(valid).includes('FAKE_CI_ONLY'), false);
+});
+
+test('solo acepta un manifiesto versionado con fechas ascendentes y huellas SHA-256', () => {
+  const migration = { when: 100, hash: 'a'.repeat(64) };
+  assert.doesNotThrow(() => validateMigrationManifest({ version: 1, migrations: [migration] }));
+  assert.throws(() => validateMigrationManifest({ version: 1, migrations: [] }), /manifiesto/i);
+  assert.throws(() => validateMigrationManifest({ version: 1, migrations: [migration, migration] }), /manifiesto/i);
+  assert.throws(() => validateMigrationManifest({ version: 1, migrations: [{ ...migration, hash: 'invalido' }] }), /manifiesto/i);
+});
+
+test('identifica historial incompleto, huellas divergentes e historial adicional', () => {
+  const expected = [{ when: 100, hash: 'a'.repeat(64) }, { when: 200, hash: 'b'.repeat(64) }];
+  const rows = expected.map(entry => ({ ...entry, when: String(entry.when) }));
+  assert.equal(compareMigrationHistory(expected, rows), 'matches');
+  assert.equal(compareMigrationHistory(expected, rows.slice(0, 1)), 'missing');
+  assert.equal(compareMigrationHistory(expected, [rows[0], { ...rows[1], hash: 'c'.repeat(64) }]), 'mismatch');
+  assert.equal(compareMigrationHistory(expected, [...rows, { when: '300', hash: 'd'.repeat(64) }]), 'mismatch');
 });
