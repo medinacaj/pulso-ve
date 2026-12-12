@@ -579,6 +579,27 @@ with sync_playwright() as playwright:
     page.goto("http://127.0.0.1:3000/servicios/aba-cantv", wait_until="networkidle", timeout=60000)
     assert page.get_by_role("heading", name="ABA CANTV", exact=True).count() == 1
 
+    # An empty directory search must provide a native way to clear URL filters.
+    for enabled_js in (True, False):
+        empty_context = browser.new_context(
+            viewport={"width": 390, "height": 844}, java_script_enabled=enabled_js,
+        )
+        empty_page = empty_context.new_page()
+        empty_response = empty_page.goto(
+            "http://127.0.0.1:3000/servicios?q=zz-pulsove-sin-resultados&category=telecomunicaciones&status=normal&sort=stability",
+            wait_until="domcontentloaded", timeout=45000,
+        )
+        assert empty_response and empty_response.status == 200
+        assert empty_page.get_by_text("Ningún servicio coincide con estos filtros.").is_visible()
+        empty_page.get_by_role("link", name="Quitar filtros", exact=True).click(timeout=5000)
+        empty_page.wait_for_url("**/servicios")
+        assert empty_page.locator("#q").input_value() == ""
+        assert empty_page.locator("#category").input_value() == ""
+        assert empty_page.locator("#status").input_value() == ""
+        assert empty_page.locator("#sort").input_value() == "activity"
+        assert empty_page.locator("[data-directory-grid] > li").count() >= 579
+        empty_context.close()
+
     # Email links carry credentials only as client-side fragments; they must
     # not be serialized into HTML or remain in browser history after hydration.
     fake_email_token = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ0ZXN0In0.signature123"

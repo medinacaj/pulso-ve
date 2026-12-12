@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getDirectoryServices, getCategories, getCategoriesWithActiveServices, type DirectorySort } from '@/lib/queries/directory';
-import { categoryHref } from '@/lib/nav';
+import { ROUTE, categoryHref } from '@/lib/nav';
 import { ViewToggleProvider } from '@/components/directory/ViewToggle';
 import { ServiceGrid } from '@/components/directory/ServiceGrid';
 import { HomeAutoRefresh } from '@/components/home/HomeAutoRefresh';
@@ -31,17 +31,28 @@ const SORT_OPTIONS: { value: DirectorySort; label: string }[] = [
   { value: 'stability', label: 'Por estabilidad' },
 ];
 
+type DirectorySearchValue = string | string[] | undefined;
+
+function firstSearchValue(value: DirectorySearchValue): string {
+  return (Array.isArray(value) ? value[0] : value)?.trim() ?? '';
+}
+
 export default async function ServicesDirectoryPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; category?: string; status?: string; sort?: string }>;
+  searchParams: Promise<Partial<Record<'q' | 'category' | 'status' | 'sort', DirectorySearchValue>>>;
 }) {
   const params = await searchParams;
-  const validStatus = STATUS_OPTIONS.find((o) => o.value === params.status)?.value;
-  const validSort = SORT_OPTIONS.find((o) => o.value === params.sort)?.value;
+  const q = firstSearchValue(params.q);
+  const category = firstSearchValue(params.category);
+  const status = firstSearchValue(params.status);
+  const sort = firstSearchValue(params.sort);
+  const validStatus = STATUS_OPTIONS.find((o) => o.value === status)?.value;
+  const validSort = SORT_OPTIONS.find((o) => o.value === sort)?.value;
+  const hasFilters = Boolean(q || category || validStatus);
 
   const [{ services, total }, categoryList, browsableCategories] = await Promise.all([
-    getDirectoryServices({ q: params.q, category: params.category, status: validStatus, sort: validSort }),
+    getDirectoryServices({ q, category, status: validStatus, sort: validSort }),
     getCategories(),
     getCategoriesWithActiveServices(),
   ]);
@@ -63,7 +74,11 @@ export default async function ServicesDirectoryPage({
         </p>
       )}
 
-      <form className="mt-6 grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))_auto]" action="/servicios">
+      <form
+        key={JSON.stringify([q, category, validStatus, validSort])}
+        className="mt-6 grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))_auto]"
+        action={ROUTE.services.href}
+      >
         <label className="sr-only" htmlFor="q">
           Buscar
         </label>
@@ -71,7 +86,7 @@ export default async function ServicesDirectoryPage({
           id="q"
           name="q"
           type="search"
-          defaultValue={params.q}
+          defaultValue={q}
           placeholder="Buscar un servicio…"
           className="w-full min-w-0 rounded-md border border-border bg-surface px-3 py-2 text-sm focus:border-pulse-500"
         />
@@ -82,7 +97,7 @@ export default async function ServicesDirectoryPage({
         <select
           id="category"
           name="category"
-          defaultValue={params.category ?? ''}
+          defaultValue={category}
           className="w-full min-w-0 rounded-md border border-border bg-surface px-3 py-2 text-sm focus:border-pulse-500"
         >
           <option value="">Toda categoría</option>
@@ -151,9 +166,23 @@ export default async function ServicesDirectoryPage({
       </nav>
 
       <div className="mt-8">
-        <ViewToggleProvider>
-          <ServiceGrid services={services} />
-        </ViewToggleProvider>
+        {total === 0 && hasFilters ? (
+          <div className="rounded-xl border border-border px-5 py-8 text-center">
+            <p className="text-sm text-ink-muted" role="status">
+              Ningún servicio coincide con estos filtros.
+            </p>
+            <Link
+              href={ROUTE.services.href}
+              className="mt-3 inline-flex min-h-11 items-center rounded-md border border-border px-4 font-semibold text-ink underline underline-offset-4 hover:bg-surface"
+            >
+              Quitar filtros
+            </Link>
+          </div>
+        ) : (
+          <ViewToggleProvider>
+            <ServiceGrid services={services} />
+          </ViewToggleProvider>
+        )}
       </div>
     </div>
   );
