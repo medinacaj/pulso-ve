@@ -42,6 +42,7 @@ export function AccountForm({ mode }: { mode: AccountMode }) {
   useEffect(() => {
     if (mode !== 'verify' && mode !== 'reset') return;
     const value = readAccountActionFragment(window.location.hash);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Read the client-only token once before removing it from the URL.
     setToken(value);
     // Remove the credential from the address bar and subsequent navigation.
     // Fragments are not sent in HTTP requests, and never enter server props.

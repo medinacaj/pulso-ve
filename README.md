@@ -213,6 +213,7 @@ esta carpeta. Cómo llegó aquí el proyecto, qué falta resolver y qué se veri
 
 | Script | Qué hace |
 |---|---|
+| `npm run lint` | Revisión local de Next.js y React con ESLint. No ejecuta GitHub Actions ni reemplaza `typecheck` y las pruebas. |
 | `npm run dev` / `build` / `start` | Next.js (inicio, directorio, página de servicio y API reales). `build` necesita acceso a Google Fonts |
 | `bash scripts/dev-bootstrap.sh` | Entorno de desarrollo desde cero (ver "Instalación"); idempotente, nunca toca un `.env` existente |
 | `npm run typecheck` | `tsc --noEmit` |

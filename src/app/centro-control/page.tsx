@@ -17,6 +17,7 @@ export default async function AdminDashboardPage() {
   const admin = await getAuthorizedAdmin();
   if (!admin) redirect('/centro-control/acceso');
 
+  // eslint-disable-next-line react-hooks/purity -- This force-dynamic server page measures the 24-hour window per request.
   const since24h = new Date(Date.now() - 24 * 60 * 60_000);
   const [activeServices, verifiedServices, openIncidents, reports24h, checks24h, pendingComments] = await Promise.all([
     db.select({ n: sql<number>`count(*)::int` }).from(services).where(eq(services.active, true)),
