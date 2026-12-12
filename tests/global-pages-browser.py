@@ -333,6 +333,32 @@ with sync_playwright() as playwright:
     page.locator("#directory-search").fill("")
     page.locator("#category-filter").select_option("videojuegos")
     assert page.locator("#directory-cards .card:visible").count() >= 20
+    # Recover from an empty intersection with one keyboard action, without
+    # losing the sort preference or moving beyond the mobile viewport.
+    page.locator("#directory-sort").select_option("category")
+    for width in (320, 1280):
+        page.set_viewport_size({"width": width, "height": 844})
+        search = page.locator("#directory-search")
+        category = page.locator("#category-filter")
+        favorites_only = page.locator("#favorites-only")
+        search.fill("zzzz-no-coincide")
+        category.select_option("videojuegos")
+        favorites_only.check()
+        empty = page.locator("#empty-result")
+        assert empty.is_visible()
+        assert page.get_by_role("status").filter(has_text="0 servicios").count() == 1
+        reset = empty.get_by_role("button", name="Quitar filtros")
+        assert reset.is_visible()
+        assert reset.evaluate("(el) => el.getBoundingClientRect().right <= innerWidth")
+        reset.press("Enter")
+        assert empty.is_hidden()
+        assert search.evaluate("(el) => document.activeElement === el")
+        assert search.input_value() == "" and category.input_value() == ""
+        assert not favorites_only.is_checked()
+        assert page.locator("#directory-sort").input_value() == "category"
+        assert page.locator("#directory-cards .card:visible").count() == 579
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.locator("#directory-sort").select_option("name")
     # Every service card should open a full independent profile, not filter the directory.
     page.locator("#directory-search").fill("")
     page.locator("#category-filter").select_option("")
