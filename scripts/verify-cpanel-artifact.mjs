@@ -1,6 +1,7 @@
 import { access, lstat, readFile, readdir, realpath } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { MIGRATION_MANIFEST_FILE, validateMigrationManifest } from './preflight-namecheap.mjs';
 
 const SENSITIVE_NAMES = [
   'DATABASE_URL', 'ANONYMIZATION_SALT', 'JWT_SECRET', 'REDIS_URL',
@@ -79,6 +80,15 @@ export async function verifyCpanelArtifact(
 
   await inspect(root);
   if (files < 2) throw new Error('Artefacto sin recursos estáticos');
+  const manifestPath = path.join(root, MIGRATION_MANIFEST_FILE);
+  try {
+    const file = await lstat(manifestPath);
+    if (!file.isFile() || file.size > 1024 * 1024) throw new Error();
+    validateMigrationManifest(JSON.parse(await readFile(manifestPath, 'utf8')));
+  } catch {
+    throw new Error('Artefacto incompleto: manifiesto de migraciones ausente o inválido');
+  }
+
   return { files, root };
 }
 

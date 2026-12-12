@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
@@ -90,5 +90,17 @@ test('rechaza un paquete nuevo si falta un SQL del journal', async () => {
     await file(root, '.next/static/chunks/app.js', 'ok');
     await rm(path.join(root, 'drizzle/0000_fixture.sql'));
     await assert.rejects(prepareCpanel(root), /manifiesto de migraciones/);
+  });
+});
+
+test('reemplaza el vínculo previo del manifiesto sin alterar el destino', async () => {
+  await fixture(async (root) => {
+    await file(root, '.next/standalone/server.js', 'ok');
+    await file(root, '.next/static/chunks/app.js', 'ok');
+    await file(root, '.next/standalone/sentinel.txt', 'sin cambios');
+    await symlink('sentinel.txt', path.join(root, '.next/standalone/MIGRACIONES-ESPERADAS.json'));
+    const dir = await prepareCpanel(root);
+    assert.equal(await readFile(path.join(dir, 'sentinel.txt'), 'utf8'), 'sin cambios');
+    assert.equal(JSON.parse(await readFile(path.join(dir, 'MIGRACIONES-ESPERADAS.json'), 'utf8')).version, 1);
   });
 });

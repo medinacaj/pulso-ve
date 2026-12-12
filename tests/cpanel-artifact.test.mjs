@@ -11,6 +11,9 @@ async function fixture(fn) {
     await mkdir(path.join(root, '.next/static'), { recursive: true });
     await writeFile(path.join(root, 'server.js'), 'console.log("ready")');
     await writeFile(path.join(root, '.next/static/app.js'), 'console.log("asset")');
+    await writeFile(path.join(root, 'MIGRACIONES-ESPERADAS.json'), JSON.stringify({
+      version: 1, migrations: [{ when: 100, hash: 'a'.repeat(64) }],
+    }));
     return await fn(root);
   } finally {
     await rm(root, { recursive: true, force: true });
@@ -20,7 +23,7 @@ async function fixture(fn) {
 test('paquete completo sin secretos conocidos es aceptado', async () => {
   await fixture(async (root) => {
     const result = await verifyCpanelArtifact(root, ['SENSITIVE_BUILD_VALUE']);
-    assert.equal(result.files, 2);
+    assert.equal(result.files, 3);
   });
 });
 
@@ -45,5 +48,21 @@ test('rechaza artefactos incompletos', async () => {
   await fixture(async (root) => {
     await rm(path.join(root, 'server.js'));
     await assert.rejects(verifyCpanelArtifact(root, []), /server.js/);
+  });
+});
+
+test('rechaza un paquete cuyo manifiesto de migraciones falta o no es un archivo válido', async () => {
+  await fixture(async (root) => {
+    const manifest = path.join(root, 'MIGRACIONES-ESPERADAS.json');
+    await rm(manifest);
+    await assert.rejects(verifyCpanelArtifact(root, []), /manifiesto de migraciones/i);
+    await writeFile(manifest, JSON.stringify({ version: 1, migrations: [] }));
+    await assert.rejects(verifyCpanelArtifact(root, []), /manifiesto de migraciones/i);
+    await rm(manifest);
+    await writeFile(path.join(root, 'otro.json'), JSON.stringify({
+      version: 1, migrations: [{ when: 100, hash: 'a'.repeat(64) }],
+    }));
+    await symlink('otro.json', manifest);
+    await assert.rejects(verifyCpanelArtifact(root, []), /manifiesto de migraciones/i);
   });
 });

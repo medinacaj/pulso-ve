@@ -1,5 +1,5 @@
-import { access, cp, readFile, readdir, writeFile } from 'node:fs/promises';
-import { createHash } from 'node:crypto';
+import { access, cp, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
+import { createHash, randomUUID } from 'node:crypto';
 import { MIGRATION_MANIFEST_FILE, validateMigrationManifest } from './preflight-namecheap.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -94,7 +94,14 @@ export async function prepareCpanel(root = process.cwd()) {
   // Copy read-only startup preflight into application root for the hosting owner.
   await cp(preflight, path.join(standalone, 'preflight-namecheap.mjs'));
   await cp(deployGuide, path.join(standalone, 'INSTALACION-NAMECHEAP.md'));
-  await writeFile(path.join(standalone, MIGRATION_MANIFEST_FILE), JSON.stringify(manifest, null, 2) + '\n');
+  // Replace rather than follow any previous file or link at the manifest path.
+  const temporaryManifest = path.join(standalone, '.' + randomUUID() + '.manifest');
+  try {
+    await writeFile(temporaryManifest, JSON.stringify(manifest, null, 2) + '\n', { flag: 'wx' });
+    await rename(temporaryManifest, path.join(standalone, MIGRATION_MANIFEST_FILE));
+  } finally {
+    await rm(temporaryManifest, { force: true });
+  }
   await rejectEnvironmentFiles(standalone);
   return standalone;
 }
