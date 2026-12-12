@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useView } from './ViewToggle';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { FavoriteButton } from '@/components/home/FavoriteButton';
@@ -14,10 +14,20 @@ export function ServiceGrid({ services }: { services: DirectoryService[] }) {
   const [favoriteSlugs, setFavoriteSlugs] = useState<string[]>([]);
   const [favoritesPersisted, setFavoritesPersisted] = useState(true);
   const [favoritesOnly, setFavoritesOnly] = useState(false);
+  const favoriteFilter = useRef<HTMLButtonElement>(null);
+  const resultsList = useRef<HTMLUListElement>(null);
 
   useEffect(() => {
     const update = () => {
       const snapshot = favoriteState.read(browserFavoriteStorage);
+      if (favoritesOnly) {
+        const card = document.activeElement?.closest<HTMLLIElement>('[data-directory-service]');
+        const slug = card?.dataset.directoryService;
+        // A storage update can remove the focused item even from another tab.
+        if (card && slug && resultsList.current?.contains(card) && !snapshot.slugs.includes(slug)) {
+          favoriteFilter.current?.focus();
+        }
+      }
       setFavoriteSlugs(snapshot.slugs);
       setFavoritesPersisted(snapshot.persisted);
     };
@@ -28,7 +38,7 @@ export function ServiceGrid({ services }: { services: DirectoryService[] }) {
       window.removeEventListener('storage', update);
       window.removeEventListener(FAVORITES_CHANGE_EVENT, update);
     };
-  }, []);
+  }, [favoritesOnly]);
 
   const favoriteSet = useMemo(() => new Set(favoriteSlugs), [favoriteSlugs]);
   const savedInResults = services.filter((service) => favoriteSet.has(service.slug)).length;
@@ -49,10 +59,11 @@ export function ServiceGrid({ services }: { services: DirectoryService[] }) {
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <button
           type="button"
+          ref={favoriteFilter}
           data-favorites-only
           aria-pressed={favoritesOnly}
           onClick={() => setFavoritesOnly((current) => !current)}
-          className={`inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pulse-500 ${favoritesOnly
+          className={`inline-flex scroll-mt-16 items-center gap-2 rounded-lg border px-3 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pulse-500 ${favoritesOnly
             ? 'border-pulse-600 bg-pulse-600 text-white'
             : 'border-border bg-surface text-ink hover:bg-bg'}`}
         >
@@ -79,12 +90,15 @@ export function ServiceGrid({ services }: { services: DirectoryService[] }) {
             Los favoritos permanecen solo en este navegador.
           </p>
           <button type="button" className="mt-4 rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700"
-            onClick={() => setFavoritesOnly(false)}>Mostrar todos</button>
+            onClick={() => {
+              setFavoritesOnly(false);
+              favoriteFilter.current?.focus();
+            }}>Mostrar todos</button>
         </div>
       ) : view === 'list' ? (
-        <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface" data-directory-list>
+        <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface" ref={resultsList} data-directory-list>
           {visible.map((s) => (
-            <li key={s.slug} data-rapid-surge={s.surgeScore > 0 ? 'true' : 'false'} className="relative flex min-w-0 items-center transition-colors hover:bg-bg">
+            <li key={s.slug} data-directory-service={s.slug} data-rapid-surge={s.surgeScore > 0 ? 'true' : 'false'} className="relative flex min-w-0 items-center transition-colors hover:bg-bg">
               <div className="flex min-w-0 flex-1 flex-col gap-2 px-3 py-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex min-w-0 items-center gap-3">
                   <div data-directory-brand className="h-10 w-12 shrink-0 rounded-lg bg-white p-1 shadow-sm">
@@ -121,9 +135,9 @@ export function ServiceGrid({ services }: { services: DirectoryService[] }) {
           ))}
         </ul>
       ) : (
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-directory-grid>
+        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" ref={resultsList} data-directory-grid>
           {visible.map((s) => (
-            <li key={s.slug} data-rapid-surge={s.surgeScore > 0 ? 'true' : 'false'} className="relative flex min-w-0 flex-col rounded-xl border border-border bg-surface shadow-sm transition-[box-shadow,background-color] hover:bg-bg hover:shadow-md">
+            <li key={s.slug} data-directory-service={s.slug} data-rapid-surge={s.surgeScore > 0 ? 'true' : 'false'} className="relative flex min-w-0 flex-col rounded-xl border border-border bg-surface shadow-sm transition-[box-shadow,background-color] hover:bg-bg hover:shadow-md">
               <div className="flex min-w-0 flex-1 flex-col gap-3 px-4 pb-2 pt-4">
                 <div className="flex min-w-0 items-center gap-3">
                   <div data-directory-brand className="h-16 w-[72px] shrink-0 rounded-lg bg-white p-1 shadow-sm">

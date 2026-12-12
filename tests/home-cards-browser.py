@@ -579,6 +579,33 @@ with sync_playwright() as playwright:
     page.goto("http://127.0.0.1:3000/servicios/aba-cantv", wait_until="networkidle", timeout=60000)
     assert page.get_by_role("heading", name="ABA CANTV", exact=True).count() == 1
 
+    # If a saved card disappears, focus returns to the filter, not the document.
+    keyboard_context = browser.new_context(viewport={"width": 390, "height": 844})
+    favorites_page = keyboard_context.new_page()
+    favorites_url = "http://127.0.0.1:3000/servicios?q=CANTV"
+    favorites_page.goto(favorites_url, wait_until="networkidle", timeout=45000)
+    toggle = favorites_page.locator("[data-favorites-only]")
+    favorites_page.get_by_role("button", name="Añadir CANTV a favoritos", exact=True).click()
+    toggle.click()
+    remove = favorites_page.get_by_role("button", name="Quitar CANTV de favoritos", exact=True)
+    remove.focus()
+    remove.press("Enter")
+    favorites_page.get_by_text("No hay favoritos en estos resultados").wait_for()
+    assert toggle.evaluate("(el) => el === document.activeElement"), "Focus lost on removal"
+    favorites_page.get_by_role("button", name="Mostrar todos", exact=True).press("Enter")
+    assert toggle.get_attribute("aria-pressed") == "false"
+    assert toggle.evaluate("(el) => el === document.activeElement"), "Focus lost on reset"
+
+    favorites_page.get_by_role("button", name="Añadir CANTV a favoritos", exact=True).click()
+    toggle.click()
+    remove.focus()
+    other_tab = keyboard_context.new_page()
+    other_tab.goto(favorites_url, wait_until="networkidle", timeout=45000)
+    other_tab.get_by_role("button", name="Quitar CANTV de favoritos", exact=True).click()
+    favorites_page.get_by_text("No hay favoritos en estos resultados").wait_for()
+    assert toggle.evaluate("(el) => el === document.activeElement"), "Focus lost after a change in another tab"
+    keyboard_context.close()
+
     # An empty directory search must provide a native way to clear URL filters.
     for enabled_js in (True, False):
         empty_context = browser.new_context(
