@@ -64,11 +64,17 @@ export function withErrorHandling<Args extends unknown[]>(
   };
 }
 
-/** Parámetros de paginación comunes, con límites para evitar sección 19 ("consultas sin límites"). */
+function boundedPageInteger(raw: string | null, fallback: number, min: number, max: number) {
+  if (!raw?.trim()) return fallback;
+  const value = Number(raw);
+  if (!Number.isFinite(value)) return fallback;
+  return Math.min(max, Math.max(min, Math.trunc(value)));
+}
+
+/** PostgreSQL expects integers for LIMIT and OFFSET; use the same values in meta. */
 export function parsePagination(searchParams: URLSearchParams) {
-  const rawLimit = Number(searchParams.get('limit') ?? '20');
-  const rawOffset = Number(searchParams.get('offset') ?? '0');
-  const limit = Number.isFinite(rawLimit) ? Math.min(Math.max(rawLimit, 1), 100) : 20;
-  const offset = Number.isFinite(rawOffset) ? Math.max(rawOffset, 0) : 0;
-  return { limit, offset };
+  return {
+    limit: boundedPageInteger(searchParams.get('limit'), 20, 1, 100),
+    offset: boundedPageInteger(searchParams.get('offset'), 0, 0, Number.MAX_SAFE_INTEGER),
+  };
 }

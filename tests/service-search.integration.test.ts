@@ -22,6 +22,14 @@ describe('Directory and service API search (real PostgreSQL)', () => {
     expect(directory.total).toBe(meta.total);
   });
 
+  it('returns an integer-sized page for fractional pagination input', async () => {
+    const response = await GET(new Request('http://localhost/api/services?limit=2.9&offset=1.4'));
+    expect(response.status).toBe(200);
+    const { data, meta } = await response.json();
+    expect(data).toHaveLength(2);
+    expect(meta).toMatchObject({ limit: 2, offset: 1 });
+  });
+
   it.each(['%', '_', '!'])('treats %s as literal text in both results', async q => {
     const { data, meta, directory } = await search(q);
     expect(data.every(item => item.name.includes(q))).toBe(true);

@@ -72,6 +72,8 @@ Ver `docs/00-PLAN-MAESTRO.md` y `docs/CATALOGO-SERVICIOS.md` para arquitectura, 
 | GET | `/api/health` | Comprueba con `SELECT 1` la conexión real a PostgreSQL; responde 200 si funciona y 503 si no. Sin caché y sin información sensible. **No certifica que toda la plataforma esté lista para producción.** |
 | POST | `/api/reports` | Crea un reporte — ver payload abajo |
 
+En las rutas paginadas, `limit` admite de 1 a 100 (por defecto, 20) y `offset` empieza en 0. Las fracciones se truncan y `meta` informa los valores aplicados.
+
 `POST /api/reports` espera:
 ```json
 {
