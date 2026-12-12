@@ -12,8 +12,12 @@ export function ThemeToggle() {
   function toggle() {
     const next = !document.documentElement.classList.contains('dark');
     document.documentElement.classList.toggle('dark', next);
-    localStorage.setItem('pulsove-theme', next ? 'dark' : 'light');
     setIsDark(next);
+    try {
+      localStorage.setItem('pulsove-theme', next ? 'dark' : 'light');
+    } catch {
+      // Storage may be blocked; keep the current page and control in sync anyway.
+    }
   }
 
   // Evita parpadeo de hidratación: no se sabe el tema real hasta montar.

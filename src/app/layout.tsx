@@ -38,13 +38,14 @@ export const metadata: Metadata = {
 // entre claro/oscuro (brief sección 6.2: modo oscuro completo).
 const THEME_INIT_SCRIPT = `
 (function () {
+  var saved;
   try {
-    var saved = localStorage.getItem('pulsove-theme');
-    var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-    if (saved === 'dark' || (!saved && prefersDark)) {
-      document.documentElement.classList.add('dark');
-    }
+    saved = localStorage.getItem('pulsove-theme');
   } catch (e) {}
+  var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  if (saved === 'dark' || (saved !== 'light' && prefersDark)) {
+    document.documentElement.classList.add('dark');
+  }
 })();
 `;
 

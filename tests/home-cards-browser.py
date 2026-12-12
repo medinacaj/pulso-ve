@@ -34,6 +34,33 @@ with sync_playwright() as playwright:
     page.get_by_role("button", name="Cambiar a modo claro").click()
     assert not page.locator("html").evaluate("(el) => el.classList.contains('dark')")
 
+    # The switch must also work when the browser denies localStorage.
+    blocked_context = browser.new_context(
+        viewport={"width": 390, "height": 844},
+        color_scheme="dark",
+    )
+    blocked_context.add_init_script(
+        "Object.defineProperty(window, 'localStorage', { get() { "
+        "throw new DOMException('Storage blocked', 'SecurityError'); } });"
+    )
+    blocked = blocked_context.new_page()
+    blocked_response = blocked.goto("http://127.0.0.1:3000/metodologia", wait_until="domcontentloaded", timeout=45000)
+    assert blocked_response and blocked_response.status == 200
+    blocked.locator("html.dark").wait_for(state="attached")
+    light = blocked.get_by_role("button", name="Cambiar a modo claro")
+    light.wait_for()
+    assert light.get_attribute("aria-pressed") == "true"
+    light.press("Space")
+    dark = blocked.get_by_role("button", name="Cambiar a modo oscuro")
+    dark.wait_for()
+    assert dark.get_attribute("aria-pressed") == "false"
+    assert not blocked.locator("html").evaluate("(el) => el.classList.contains('dark')")
+    dark.press("Enter")
+    light.wait_for()
+    assert light.get_attribute("aria-pressed") == "true"
+    assert blocked.locator("html").evaluate("(el) => el.classList.contains('dark')")
+    blocked_context.close()
+
     # The first screen is short and search-first; full usage instructions live
     # in the shared footer instead of consuming space above the service cards.
     hero = page.locator("section.home-hero")
