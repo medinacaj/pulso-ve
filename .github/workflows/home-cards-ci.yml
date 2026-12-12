@@ -64,6 +64,9 @@ on:
       - 'package.json'
   push:
     branches: [main, 'feat/home-service-pulse-cards-20261112', 'feat/global-platforms-catalog-20261112']
+concurrency:
+  group: pulso-home-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 permissions:
   contents: read
 jobs:

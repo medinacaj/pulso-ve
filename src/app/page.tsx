@@ -55,7 +55,7 @@ export default async function HomePage() {
               </button>
             </form>
           </div>
-          <dl className="grid grid-cols-2 gap-4 rounded-lg bg-surface px-4 py-3 text-center shadow-sm"
+          <dl className="grid grid-cols-2 gap-4 rounded-lg bg-surface px-4 py-3 text-center text-ink shadow-sm"
             aria-label="Actividad reciente de reportes">
             <div>
               <dt className="text-xs text-ink-muted">Reportes (24h)</dt>
@@ -93,7 +93,7 @@ export default async function HomePage() {
       <section className="home-featured-band mx-auto max-w-6xl px-3 py-12 sm:px-6" aria-labelledby="home-services-title">
         <div className="flex items-start justify-between gap-3 px-1 sm:items-center">
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-pulse-600">Explora el pulso</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">Explora el pulso</p>
             <h2 id="home-services-title" className="mt-1 font-display text-xl font-semibold tracking-tight sm:text-2xl">
               {data.hasRapidSurge
                 ? 'Servicios con reportes en aumento'
@@ -110,7 +110,7 @@ export default async function HomePage() {
               {' '}Solo se cuentan servicios no demostrativos; la medición no confirma disponibilidad.
             </p>
           </div>
-          <Link href="/servicios" className="shrink-0 pt-1 text-xs font-medium text-brand-600 underline-offset-4 hover:underline sm:text-sm">
+          <Link href="/servicios" className="shrink-0 pt-1 text-xs font-medium text-link underline-offset-4 hover:underline sm:text-sm">
             Ver todos
           </Link>
         </div>
@@ -134,7 +134,7 @@ export default async function HomePage() {
       <section className="home-platform-band border-t border-border bg-surface/50" aria-labelledby="global-platforms-title">
         <div className="mx-auto max-w-6xl px-3 py-12 sm:px-6">
           <div className="px-1">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-pulse-600">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
               Plataformas internacionales
             </p>
             <h2 id="global-platforms-title" className="mt-1 font-display text-xl font-semibold sm:text-2xl">
@@ -161,7 +161,7 @@ export default async function HomePage() {
                   <h3 className="font-display text-lg font-semibold sm:text-xl">{section.title}</h3>
                   <p className="mt-1 text-xs text-ink-muted sm:text-sm">{section.description}</p>
                 </div>
-                <Link href="/servicios" className="text-xs font-medium text-brand-600 underline-offset-4 hover:underline">
+                <Link href="/servicios" className="text-xs font-medium text-link underline-offset-4 hover:underline">
                   Directorio completo
                 </Link>
               </div>
@@ -214,7 +214,7 @@ export default async function HomePage() {
         <ol className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {METHODOLOGY_STEPS.map((step, i) => (
             <li key={step.title}>
-              <span className="font-mono text-sm text-pulse-600">{String(i + 1).padStart(2, '0')}</span>
+              <span className="font-mono text-sm text-accent">{String(i + 1).padStart(2, '0')}</span>
               <p className="mt-1 font-medium">{step.title}</p>
               <p className="mt-1 text-sm text-ink-muted">{step.text}</p>
             </li>
@@ -223,7 +223,7 @@ export default async function HomePage() {
         {isRouteAvailable(ROUTE.methodology) && (
           <Link
             href={ROUTE.methodology.href}
-            className="mt-6 inline-block text-sm text-brand-600 underline-offset-2 hover:underline"
+            className="mt-6 inline-block text-sm text-link underline-offset-2 hover:underline"
           >
             Leer la metodología completa
           </Link>

@@ -15,6 +15,16 @@ with sync_playwright() as playwright:
     response = page.goto("http://127.0.0.1:3000/", wait_until="networkidle", timeout=45000)
     assert response and response.status == 200, "Home must serve HTTP 200"
     assert page.locator("html").get_attribute("data-scroll-behavior") == "smooth"
+    # Next.js should serve the branded tab icon, not merely link a filename.
+    icon = page.locator("link[rel~='icon'][type='image/svg+xml']").first
+    assert icon.count() == 1, "Home must advertise the PulsoVE SVG icon"
+    icon_url = icon.evaluate("(el) => el.href")
+    assert icon_url.startswith("http://127.0.0.1:3000/"), icon_url
+    icon_response = page.request.get(icon_url)
+    assert icon_response.status == 200, "The PulsoVE icon must be served"
+    assert icon_response.headers.get("content-type", "").startswith("image/svg+xml")
+    assert 'stroke="#00c2a8"' in icon_response.text(), "The SVG must contain the PulsoVE pulse"
+
     header = page.locator("header.pulsove-header")
     assert header.count() == 1
     assert header.evaluate("(el) => Math.round(el.getBoundingClientRect().height)") <= 56
@@ -666,6 +676,25 @@ with sync_playwright() as playwright:
         assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2"), (
             "Microsoft RSS page overflow", width,
         )
+
+    # An unmatched URL must offer recovery without redirecting or indexing it.
+    response = page.goto(
+        "http://127.0.0.1:3000/pulsove-qa-pagina-inexistente",
+        wait_until="domcontentloaded",
+        timeout=45000,
+    )
+    assert response and response.status == 404
+    recovery = page.get_by_role("region", name="Página no encontrada")
+    assert recovery.get_by_role("heading", name="Página no encontrada").count() == 1
+    assert any(
+        "noindex" in (tag.get_attribute("content") or "").lower()
+        for tag in page.locator('meta[name="robots"]').all()
+    ), "A missing route must not be indexed"
+    assert recovery.get_by_role("link", name="Volver al inicio").get_attribute("href") == "/"
+    directory = recovery.get_by_role("link", name="Ir al directorio de servicios")
+    assert directory.get_attribute("href") == "/servicios"
+    directory.click()
+    page.wait_for_url("**/servicios")
 
     print("Mobile cards responsive; quick report links to real protected service form; optional fields collapsed; favorites persist.")
     browser.close()

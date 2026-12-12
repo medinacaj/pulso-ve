@@ -19,7 +19,7 @@ export default async function AdminCommentsPage() {
   return (
     <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
       <nav aria-label="Navegación administrativa" className="text-sm">
-        <Link href="/centro-control" className="text-brand-600 underline underline-offset-2">
+        <Link href="/centro-control" className="text-link underline underline-offset-2">
           Centro de Control
         </Link>
         <span className="px-2 text-ink-muted">/</span>

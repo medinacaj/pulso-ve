@@ -113,7 +113,7 @@ export function AccountForm({ mode }: { mode: AccountMode }) {
               mode === 'reset' ? 'Contraseña actualizada. Vuelve a ingresar.' :
               'Solicitud recibida. Si corresponde, recibirás instrucciones por correo.'}</p>
             <Link href={mode === 'login' ? '/cuenta' : '/cuenta/ingresar'}
-              className="mt-3 inline-block font-semibold text-brand-600 underline underline-offset-2">
+              className="mt-3 inline-block font-semibold text-link underline underline-offset-2">
               {mode === 'login' ? 'Ver mi cuenta' : 'Ir a iniciar sesión'}
             </Link>
           </div>
@@ -155,7 +155,7 @@ export function AccountForm({ mode }: { mode: AccountMode }) {
           </form>
         )}
 
-        <nav aria-label="Opciones de cuenta" className="mt-6 flex flex-wrap gap-x-4 gap-y-2 text-xs text-brand-600">
+        <nav aria-label="Opciones de cuenta" className="mt-6 flex flex-wrap gap-x-4 gap-y-2 text-xs text-link">
           <Link href="/cuenta/ingresar" className="underline underline-offset-2">Ingresar</Link>
           <Link href="/cuenta/registrarse" className="underline underline-offset-2">Registrarse</Link>
           <Link href="/cuenta/recuperar" className="underline underline-offset-2">Olvidé mi contraseña</Link>
