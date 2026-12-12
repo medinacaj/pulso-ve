@@ -67,7 +67,7 @@ export function ServicePulseCard({
               )}
             </div>
             {service.surgeScore > 0 && (
-              <p className="mt-1 text-[10px] font-medium text-brand-600" title="Aumento de reportes distintos en los últimos 30 minutos; no confirma una falla">
+              <p className="mt-1 text-[10px] font-medium text-link" title="Aumento de reportes distintos en los últimos 30 minutos; no confirma una falla">
                 ↗ Reportes en aumento · 30 min
               </p>
             )}

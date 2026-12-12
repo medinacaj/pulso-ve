@@ -1,6 +1,12 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
+// Se renderiza por petición: el layout decide `robots` y `metadataBase` con
+// SITE_URL/PUBLIC_INDEXABLE en tiempo de ejecución. Prerenderizada en el build,
+// la página conservaba el `noindex` y el canonical relativo de aquel momento
+// aunque producción fuera indexable (y figuraba en el sitemap).
+export const dynamic = 'force-dynamic';
+
 export const metadata: Metadata = {
   title: 'Metodología: cómo interpretamos los reportes',
   description: 'Conoce cómo PulsoVE presenta reportes ciudadanos, compara su actividad habitual y comunica posibles interrupciones sin confundir señales con confirmaciones.',
