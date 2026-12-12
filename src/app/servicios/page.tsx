@@ -17,8 +17,8 @@ export const metadata: Metadata = {
   description: 'Directorio de servicios en Venezuela y plataformas internacionales: correo, nube, inteligencia artificial, videojuegos, comercio, telecomunicaciones y banca.',
 };
 
-const STATUS_OPTIONS: { value: OperationalStatus; label: string }[] = [
-  { value: 'normal', label: 'Normal' },
+// Un incidente resuelto no demuestra disponibilidad actual.
+const STATUS_OPTIONS: { value: Exclude<OperationalStatus, 'normal'>; label: string }[] = [
   { value: 'possible_outage', label: 'Posible interrupción' },
   { value: 'outage_detected', label: 'Interrupción detectada' },
   { value: 'outage_high_confidence', label: 'Interrupción de alta confianza' },
@@ -114,6 +114,7 @@ export default async function ServicesDirectoryPage({
         <select
           id="status"
           name="status"
+          aria-describedby="estado-directorio-ayuda"
           defaultValue={validStatus ?? ''}
           className="w-full min-w-0 rounded-md border border-border bg-surface px-3 py-2 text-sm focus:border-pulse-500"
         >
@@ -145,6 +146,9 @@ export default async function ServicesDirectoryPage({
           Filtrar
         </button>
       </form>
+      <p id="estado-directorio-ayuda" className="mt-2 text-sm text-ink-muted">
+        «Sin datos suficientes» no confirma que un servicio esté disponible.
+      </p>
 
       {/* Enlaces HTML rastreables a cada categoría (el filtro ?category= no se indexa). */}
       <nav aria-labelledby="explorar-categorias" className="mt-6">

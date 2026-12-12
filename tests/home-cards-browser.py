@@ -613,7 +613,7 @@ with sync_playwright() as playwright:
         )
         empty_page = empty_context.new_page()
         empty_response = empty_page.goto(
-            "http://127.0.0.1:3000/servicios?q=zz-pulsove-sin-resultados&category=telecomunicaciones&status=normal&sort=stability",
+            "http://127.0.0.1:3000/servicios?q=zz-pulsove-sin-resultados&category=telecomunicaciones&status=outage_detected&sort=stability",
             wait_until="domcontentloaded", timeout=45000,
         )
         assert empty_response and empty_response.status == 200
@@ -623,6 +623,8 @@ with sync_playwright() as playwright:
         assert empty_page.locator("#q").input_value() == ""
         assert empty_page.locator("#category").input_value() == ""
         assert empty_page.locator("#status").input_value() == ""
+        assert empty_page.locator("#status option[value=normal]").count() == 0
+        assert empty_page.locator("#estado-directorio-ayuda").is_visible()
         assert empty_page.locator("#sort").input_value() == "activity"
         assert empty_page.locator("[data-directory-grid] > li").count() >= 579
         empty_context.close()
