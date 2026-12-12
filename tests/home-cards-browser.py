@@ -176,9 +176,9 @@ with sync_playwright() as playwright:
     for article in grid.locator("article.service-tile").all():
         assert article.locator("[data-card-title]").first.is_visible()
         assert article.locator("[data-card-actions]").first.is_visible()
-        assert article.locator("[data-card-actions]").evaluate("(el) => el.previousElementSibling?.tagName") == "A"
         detail_link = article.locator('a[aria-label^="Ver estado y reportes"]')
         assert detail_link.count() == 1
+        assert detail_link.inner_text().strip() == article.locator("h3").inner_text().strip()
         assert detail_link.evaluate("(el) => getComputedStyle(el, '::after').position") == "absolute"
         assert detail_link.evaluate("(el) => getComputedStyle(el, '::after').cursor") == "pointer"
         assert article.locator("[data-card-actions]").evaluate("(el) => getComputedStyle(el).pointerEvents") == "none"
@@ -363,7 +363,7 @@ with sync_playwright() as playwright:
     # Click the empty lower-left part of the footer, outside both action
     # buttons. It must open the service even though the content link ends
     # above the footer. Verify real navigation, not just CSS declarations.
-    first_article = link.locator("xpath=..")
+    first_article = link.locator("xpath=ancestor::article[1]")
     footer = first_article.locator("[data-card-actions]")
     footer_box = footer.bounding_box()
     assert footer_box is not None
@@ -481,6 +481,7 @@ with sync_playwright() as playwright:
             has=page.get_by_role("link", name="Ver estado y reportes de " + name)
         )
         assert entry.count() == 1, name
+        assert entry.get_by_role("link", name="Ver estado y reportes de " + name).inner_text().strip() == name
         logo = entry.locator("img[alt='Logotipo identificativo de " + name + "']")
         assert logo.count() == 1, name
         logo.scroll_into_view_if_needed()
@@ -532,6 +533,13 @@ with sync_playwright() as playwright:
     assert page.locator("[data-directory-list] [data-directory-brand]").count() >= 579
     assert page.locator("[data-directory-list] a[aria-label^='Reportar falla de']").count() >= 579
     assert page.locator("[data-directory-list] a a, [data-directory-list] a button").count() == 0
+    list_report = page.get_by_role("link", name="Reportar falla de CANTV", exact=True)
+    assert list_report.evaluate("(el) => getComputedStyle(el).pointerEvents") == "auto"
+    list_report.click()
+    page.wait_for_url("**/servicios/cantv#reportar", timeout=30000)
+    page.go_back(wait_until="networkidle")
+    if page.locator("[data-directory-list]").count() == 0:
+        page.get_by_role("button", name="Lista", exact=True).click()
 
     only = page.locator("[data-favorites-only]")
     only.click()

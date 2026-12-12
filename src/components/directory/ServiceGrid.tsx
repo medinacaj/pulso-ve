@@ -85,17 +85,21 @@ export function ServiceGrid({ services }: { services: DirectoryService[] }) {
         <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface" data-directory-list>
           {visible.map((s) => (
             <li key={s.slug} data-rapid-surge={s.surgeScore > 0 ? 'true' : 'false'} className="relative flex min-w-0 items-center transition-colors hover:bg-bg">
-              <Link
-                href={`/servicios/${encodeURIComponent(s.slug)}`}
-                aria-label={`Ver estado y reportes de ${s.name}`}
-                className="directory-service-link flex min-w-0 flex-1 flex-col gap-2 px-3 py-3 sm:flex-row sm:items-center sm:justify-between"
-              >
+              <div className="flex min-w-0 flex-1 flex-col gap-2 px-3 py-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex min-w-0 items-center gap-3">
                   <div data-directory-brand className="h-10 w-12 shrink-0 rounded-lg bg-white p-1 shadow-sm">
                     <BrandMark slug={s.slug} name={s.name} categorySlug={s.categorySlug} />
                   </div>
                   <div className="min-w-0">
-                    <p className="truncate font-semibold">{s.name}</p>
+                    <p className="font-semibold">
+                      <Link
+                        href={`/servicios/${encodeURIComponent(s.slug)}`}
+                        aria-label={`Ver estado y reportes de ${s.name}`}
+                        className="directory-service-link"
+                      >
+                        <span className="block truncate">{s.name}</span>
+                      </Link>
+                    </p>
                     <p className="truncate text-xs text-ink-muted">{s.categoryName}</p>
                     {s.surgeScore > 0 && <p className="mt-1 text-xs font-medium text-brand-600">↗ Reportes en aumento</p>}
                   </div>
@@ -104,7 +108,7 @@ export function ServiceGrid({ services }: { services: DirectoryService[] }) {
                   <span className="font-mono text-xs text-ink-muted tabular-nums">{s.reportsLast24h} rep. (24h)</span>
                   <StatusBadge status={s.status} size="sm" />
                 </div>
-              </Link>
+              </div>
               <div className="directory-favorite-action relative z-20 flex shrink-0 items-center gap-1 pr-2">
                 <Link href={`/servicios/${encodeURIComponent(s.slug)}#reportar`}
                   aria-label={`Reportar falla de ${s.name}`} title={`Reportar falla de ${s.name}`}
@@ -120,17 +124,21 @@ export function ServiceGrid({ services }: { services: DirectoryService[] }) {
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-directory-grid>
           {visible.map((s) => (
             <li key={s.slug} data-rapid-surge={s.surgeScore > 0 ? 'true' : 'false'} className="relative flex min-w-0 flex-col rounded-xl border border-border bg-surface shadow-sm transition-[box-shadow,background-color] hover:bg-bg hover:shadow-md">
-              <Link
-                href={`/servicios/${encodeURIComponent(s.slug)}`}
-                aria-label={`Ver estado y reportes de ${s.name}`}
-                className="directory-service-link flex min-w-0 flex-1 flex-col gap-3 px-4 pb-2 pt-4"
-              >
+              <div className="flex min-w-0 flex-1 flex-col gap-3 px-4 pb-2 pt-4">
                 <div className="flex min-w-0 items-center gap-3">
                   <div data-directory-brand className="h-16 w-[72px] shrink-0 rounded-lg bg-white p-1 shadow-sm">
                     <BrandMark slug={s.slug} name={s.name} categorySlug={s.categorySlug} />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="line-clamp-2 font-semibold leading-snug">{s.name}</p>
+                    <p className="font-semibold leading-snug">
+                      <Link
+                        href={`/servicios/${encodeURIComponent(s.slug)}`}
+                        aria-label={`Ver estado y reportes de ${s.name}`}
+                        className="directory-service-link"
+                      >
+                        <span className="line-clamp-2">{s.name}</span>
+                      </Link>
+                    </p>
                     <p className="mt-1 truncate text-xs text-ink-muted">{s.categoryName}</p>
                     {s.surgeScore > 0 && <p className="mt-1 text-xs font-medium text-brand-600">↗ Reportes en aumento</p>}
                   </div>
@@ -140,7 +148,7 @@ export function ServiceGrid({ services }: { services: DirectoryService[] }) {
                   <p className="font-mono text-xs text-ink-muted tabular-nums">{s.reportsLast24h} reportes (24h)</p>
                   <StatusBadge status={s.status} size="sm" />
                 </div>
-              </Link>
+              </div>
               <div className="directory-favorite-action relative z-20 flex items-center justify-end gap-2 px-3 pb-2">
                 <Link href={`/servicios/${encodeURIComponent(s.slug)}#reportar`}
                   aria-label={`Reportar falla de ${s.name}`} title={`Reportar falla de ${s.name}`}

@@ -201,7 +201,7 @@ body {
   outline-offset: -3px;
 }
 .directory-favorite-action { pointer-events: none; }
-.directory-favorite-action button { pointer-events: auto; }
+.directory-favorite-action a, .directory-favorite-action button { pointer-events: auto; }
 
 /* Compact navigation remains a single line, with accessible 44px theme icon. */
 .pulsove-header { box-shadow: 0 2px 10px rgb(25 42 51 / .065); }
