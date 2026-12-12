@@ -61,6 +61,27 @@ with sync_playwright() as playwright:
     assert blocked.locator("html").evaluate("(el) => el.classList.contains('dark')")
     blocked_context.close()
 
+    # The first Tab can bypass repeated navigation, even without JavaScript.
+    for width, scheme in ((390, "dark"), (1280, "light")):
+        skip_context = browser.new_context(
+            viewport={"width": width, "height": 844},
+            color_scheme=scheme,
+            java_script_enabled=False,
+        )
+        keyboard_page = skip_context.new_page()
+        keyboard_response = keyboard_page.goto(
+            "http://127.0.0.1:3000/metodologia", wait_until="domcontentloaded", timeout=45000
+        )
+        assert keyboard_response and keyboard_response.status == 200
+        keyboard_page.keyboard.press("Tab")
+        assert keyboard_page.locator(":focus").inner_text() == "Saltar al contenido principal"
+        skip = keyboard_page.get_by_role("link", name="Saltar al contenido principal")
+        box = skip.bounding_box()
+        assert box and box["y"] >= 0 and box["y"] + box["height"] <= 844
+        keyboard_page.keyboard.press("Enter")
+        assert keyboard_page.locator("main#contenido-principal:focus").count() == 1
+        skip_context.close()
+
     # The first screen is short and search-first; full usage instructions live
     # in the shared footer instead of consuming space above the service cards.
     hero = page.locator("section.home-hero")

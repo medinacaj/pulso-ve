@@ -56,8 +56,16 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body className="flex min-h-screen flex-col font-body antialiased">
+        <a
+          href="#contenido-principal"
+          className="fixed -top-24 left-3 z-[60] rounded-lg border border-border bg-surface px-4 py-3 font-semibold text-ink shadow-lg focus:top-3"
+        >
+          Saltar al contenido principal
+        </a>
         <Header />
-        <main className="flex-1">{children}</main>
+        <main id="contenido-principal" tabIndex={-1} className="flex-1 scroll-mt-16">
+          {children}
+        </main>
         <Footer />
       </body>
     </html>
