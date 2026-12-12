@@ -3,7 +3,9 @@ from pathlib import Path
 import shutil
 from playwright.sync_api import sync_playwright
 
-ROOT = "http://127.0.0.1:3434/web-pulso-ve/"
+import os
+ROOT = os.environ.get("PULSO_TEST_ROOT", "http://127.0.0.1:3434/web-pulso-ve/")
+ORIGIN = ROOT.split("/web-pulso-ve/", 1)[0] + "/"
 with sync_playwright() as playwright:
     chrome = shutil.which("google-chrome") or shutil.which("google-chrome-stable") or shutil.which("chromium")
     assert chrome, "Chromium executable unavailable"
@@ -11,7 +13,7 @@ with sync_playwright() as playwright:
     context = browser.new_context(viewport={"width": 390, "height": 844})
     page = context.new_page()
     remote = []
-    page.on("request", lambda request: remote.append(request.url) if not request.url.startswith("http://127.0.0.1:3434/") else None)
+    page.on("request", lambda request: remote.append(request.url) if not request.url.startswith(ORIGIN) else None)
     response = page.goto(ROOT, wait_until="networkidle")
     assert response and response.status == 200
     # Compact header stays one row, with the theme icon accessible above cards.
@@ -115,10 +117,11 @@ with sync_playwright() as playwright:
     page.locator("#quicksearch").blur()
     page.keyboard.press("/")
     assert page.locator("#quicksearch").evaluate("(el) => document.activeElement === el")
-    page.locator("#quicksearch").fill("fortnite")
+    page.locator("#quicksearch").fill("FórTniTE")
     assert page.locator("main .card:visible").count() >= 1
     page.keyboard.press("Escape")
     assert page.locator("main .card:visible").count() == 60
+    assert page.locator("#quicksearch").evaluate("(el) => document.activeElement === el")
     theme = page.locator("#theme-toggle")
     assert theme.get_attribute("aria-label") == "Cambiar a modo oscuro"
     assert theme.locator("svg[aria-hidden=true]").count() == 1
@@ -327,7 +330,7 @@ with sync_playwright() as playwright:
     page.locator("#directory-sort").select_option("favorites")
     assert page.locator("#directory-cards .card").first.get_attribute("data-slug") == "cloudflare", "Favorited platform should be first"
     page.locator("#directory-sort").select_option("name")
-    page.locator("#directory-search").fill("outlook")
+    page.locator("#directory-search").fill("OútLoOk")
     assert page.locator("#directory-cards .card:visible").count() == 1
     assert page.locator("#directory-cards .card:visible .name").inner_text() == "Outlook"
     page.locator("#directory-search").fill("")
