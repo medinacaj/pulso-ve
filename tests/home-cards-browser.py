@@ -554,5 +554,24 @@ with sync_playwright() as playwright:
             "Microsoft RSS page overflow", width,
         )
 
+    # An unmatched URL must offer recovery without redirecting or indexing it.
+    response = page.goto(
+        "http://127.0.0.1:3000/pulsove-qa-pagina-inexistente",
+        wait_until="domcontentloaded",
+        timeout=45000,
+    )
+    assert response and response.status == 404
+    recovery = page.get_by_role("region", name="Página no encontrada")
+    assert recovery.get_by_role("heading", name="Página no encontrada").count() == 1
+    assert any(
+        "noindex" in (tag.get_attribute("content") or "").lower()
+        for tag in page.locator('meta[name="robots"]').all()
+    ), "A missing route must not be indexed"
+    assert recovery.get_by_role("link", name="Volver al inicio").get_attribute("href") == "/"
+    directory = recovery.get_by_role("link", name="Ir al directorio de servicios")
+    assert directory.get_attribute("href") == "/servicios"
+    directory.click()
+    page.wait_for_url("**/servicios")
+
     print("Mobile cards responsive; quick report links to real protected service form; optional fields collapsed; favorites persist.")
     browser.close()
