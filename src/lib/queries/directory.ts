@@ -71,15 +71,15 @@ export async function getDirectoryServices(params: {
       description: services.description,
       categorySlug: categories.slug,
       categoryName: categories.name,
-      reportsLast24h: sql<number>`count(distinct ${reports.id}) filter (where ${reports.createdAt} >= ${since24h})::int`,
-      incidentsAllTime: sql<number>`count(distinct ${incidents.id})::int`,
+      // Count each relation independently: reports × incidents would multiply rows.
+      reportsLast24h: sql<number>`(select count(*)::int from ${reports}
+        where ${reports.serviceId} = ${services.id} and ${reports.createdAt} >= ${since24h})`,
+      incidentsAllTime: sql<number>`(select count(*)::int from ${incidents}
+        where ${incidents.serviceId} = ${services.id})`,
     })
     .from(services)
     .innerJoin(categories, eq(categories.id, services.categoryId))
-    .leftJoin(reports, eq(reports.serviceId, services.id))
-    .leftJoin(incidents, eq(incidents.serviceId, services.id))
     .where(and(...conditions))
-    .groupBy(services.id, categories.slug, categories.name)
     .orderBy(asc(services.name));
 
   if (rows.length === 0) return { services: [], total: 0 };
