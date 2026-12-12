@@ -14,6 +14,9 @@ async function fixture(fn) {
     await writeFile(path.join(root, 'MIGRACIONES-ESPERADAS.json'), JSON.stringify({
       version: 1, migrations: [{ when: 100, hash: 'a'.repeat(64) }],
     }));
+    await mkdir(path.join(root, 'node_modules/postgres/src'), { recursive: true });
+    await writeFile(path.join(root, 'node_modules/postgres/package.json'), JSON.stringify({ exports: { import: './src/index.js' } }));
+    await writeFile(path.join(root, 'node_modules/postgres/src/index.js'), 'export default function postgres() {}');
     return await fn(root);
   } finally {
     await rm(root, { recursive: true, force: true });
@@ -23,7 +26,7 @@ async function fixture(fn) {
 test('paquete completo sin secretos conocidos es aceptado', async () => {
   await fixture(async (root) => {
     const result = await verifyCpanelArtifact(root, ['SENSITIVE_BUILD_VALUE']);
-    assert.equal(result.files, 3);
+    assert.equal(result.files, 5);
   });
 });
 
@@ -64,5 +67,13 @@ test('rechaza un paquete cuyo manifiesto de migraciones falta o no es un archivo
     }));
     await symlink('otro.json', manifest);
     await assert.rejects(verifyCpanelArtifact(root, []), /manifiesto de migraciones/i);
+  });
+});
+
+
+test('rechaza un paquete cuyo preflight no puede importar postgres por sí solo', async () => {
+  await fixture(async (root) => {
+    await rm(path.join(root, 'node_modules/postgres/src/index.js'));
+    await assert.rejects(verifyCpanelArtifact(root, []), /controlador PostgreSQL/);
   });
 });

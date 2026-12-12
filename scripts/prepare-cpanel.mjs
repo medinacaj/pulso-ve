@@ -1,4 +1,4 @@
-import { access, cp, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
+import { access, cp, lstat, mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import { createHash, randomUUID } from 'node:crypto';
 import { MIGRATION_MANIFEST_FILE, validateMigrationManifest } from './preflight-namecheap.mjs';
 import path from 'node:path';
@@ -90,6 +90,21 @@ export async function prepareCpanel(root = process.cwd()) {
       force: true,
     });
   }
+
+  // Next only traces modules used by Next routes, not by this standalone CLI.
+  // Bundle its PostgreSQL driver from the npm lockfile install.
+  const modules = path.join(standalone, 'node_modules');
+  const postgresSource = path.join(sourceRoot, 'node_modules', 'postgres');
+  if (!(await exists(path.join(postgresSource, 'package.json')))) {
+    throw new Error('Falta el controlador PostgreSQL. Ejecuta npm ci antes de empaquetar.');
+  }
+  await mkdir(modules, { recursive: true });
+  if (!(await lstat(modules)).isDirectory()) {
+    throw new Error('node_modules debe ser un directorio interno del paquete');
+  }
+  const bundledPostgres = path.join(modules, 'postgres');
+  await rm(bundledPostgres, { recursive: true, force: true });
+  await cp(postgresSource, bundledPostgres, { recursive: true, dereference: true });
 
   // Copy read-only startup preflight into application root for the hosting owner.
   await cp(preflight, path.join(standalone, 'preflight-namecheap.mjs'));

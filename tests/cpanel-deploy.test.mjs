@@ -18,6 +18,9 @@ async function fixture(run) {
     }));
     await file(root, 'drizzle/0000_fixture.sql', 'select 1;\n');
 
+    await file(root, 'node_modules/postgres/package.json', JSON.stringify({ exports: { import: './src/index.js' } }));
+    await file(root, 'node_modules/postgres/src/index.js', 'export default function postgres() {}');
+
     await run(root);
   } finally {
     await rm(root, { recursive: true, force: true });
@@ -38,6 +41,7 @@ test('prepara el runtime standalone con los assets, preservando server.js', asyn
 
     const dir = await prepareCpanel(root);
     assert.equal(dir, path.join(root, '.next/standalone'));
+    assert.match(await readFile(path.join(dir, 'node_modules/postgres/src/index.js'), 'utf8'), /function postgres/);
     assert.match(await readFile(path.join(dir, 'server.js'), 'utf8'), /runtime/);
     assert.match(await readFile(path.join(dir, 'preflight-namecheap.mjs'), 'utf8'), /preflight/);
     assert.equal(await readFile(path.join(dir, 'INSTALACION-NAMECHEAP.md'), 'utf8'), '# Guía');

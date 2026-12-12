@@ -89,6 +89,26 @@ export async function verifyCpanelArtifact(
     throw new Error('Artefacto incompleto: manifiesto de migraciones ausente o inválido');
   }
 
+  // Never accept a PostgreSQL driver inherited from the checkout above the ZIP.
+  try {
+    const driver = path.join(root, 'node_modules', 'postgres');
+    const pkg = JSON.parse(await readFile(path.join(driver, 'package.json'), 'utf8'));
+    const entry = pkg.exports?.import ?? pkg.exports?.['.']?.import;
+    if (typeof entry !== 'string' || !entry.startsWith('./')) throw new Error();
+    const resolvedDriver = await realpath(driver);
+    const resolvedRoot = await realpath(root);
+    const resolvedEntry = await realpath(path.join(driver, entry));
+    const contained = (parent, child) => {
+      const relative = path.relative(parent, child);
+      return relative !== '' && relative !== '..' &&
+        !relative.startsWith('..' + path.sep) && !path.isAbsolute(relative);
+    };
+    if (!contained(resolvedRoot, resolvedDriver) || !contained(resolvedDriver, resolvedEntry) ||
+        !(await lstat(resolvedEntry)).isFile()) throw new Error();
+  } catch {
+    throw new Error('Artefacto incompleto: falta el controlador PostgreSQL del preflight');
+  }
+
   return { files, root };
 }
 
