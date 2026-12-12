@@ -1,4 +1,5 @@
-import { and, asc, eq, ilike, sql } from 'drizzle-orm';
+import { serviceNameMatches } from '@/lib/queries/service-name-search';
+import { and, asc, eq, sql } from 'drizzle-orm';
 import { db } from '@/lib/db/client';
 import { services, categories } from '@/lib/db/schema';
 import { ok, apiError, parsePagination, withErrorHandling } from '@/lib/api/respond';
@@ -11,7 +12,8 @@ async function handleGET(request: Request) {
 
   const conditions = [eq(services.active, true)];
   if (categorySlug) conditions.push(eq(categories.slug, categorySlug));
-  if (q) conditions.push(ilike(services.name, `%${q}%`));
+  const nameMatch = serviceNameMatches(q);
+  if (nameMatch) conditions.push(nameMatch);
 
   const where = and(...conditions);
 

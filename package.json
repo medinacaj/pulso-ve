@@ -19,8 +19,8 @@
     "aggregate:run": "tsx scripts/aggregate-cron.ts",
     "dev:synthetic-traffic": "tsx scripts/dev-synthetic-traffic.ts",
     "db:generate": "drizzle-kit generate",
-    "test:unit": "vitest run --exclude tests/api-reports.test.ts --exclude tests/api-comments.test.ts",
-    "test:integration": "vitest run tests/api-reports.test.ts tests/api-comments.test.ts",
+    "test:unit": "vitest run --exclude tests/api-reports.test.ts --exclude tests/api-comments.test.ts --exclude tests/service-search.integration.test.ts",
+    "test:integration": "vitest run tests/api-reports.test.ts tests/api-comments.test.ts tests/service-search.integration.test.ts",
     "comments:moderate": "tsx scripts/moderate-comments.ts",
     "build:cpanel": "next build && node scripts/prepare-cpanel.mjs",
     "monitor:run": "tsx scripts/technical-check-cron.ts"

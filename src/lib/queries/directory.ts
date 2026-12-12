@@ -1,4 +1,5 @@
-import { and, asc, eq, ilike, sql } from 'drizzle-orm';
+import { serviceNameMatches } from '@/lib/queries/service-name-search';
+import { and, asc, eq, sql } from 'drizzle-orm';
 import { db } from '@/lib/db/client';
 import { services, categories, reports, incidents } from '@/lib/db/schema';
 import { statusForService } from './status';
@@ -58,7 +59,8 @@ export async function getDirectoryServices(params: {
   const since24h = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
 
   const conditions = [eq(services.active, true)];
-  if (params.q) conditions.push(ilike(services.name, `%${params.q}%`));
+  const nameMatch = serviceNameMatches(params.q);
+  if (nameMatch) conditions.push(nameMatch);
   if (params.category) conditions.push(eq(categories.slug, params.category));
 
   const rows = await db
