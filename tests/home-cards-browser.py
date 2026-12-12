@@ -14,6 +14,7 @@ with sync_playwright() as playwright:
     page = context.new_page()
     response = page.goto("http://127.0.0.1:3000/", wait_until="networkidle", timeout=45000)
     assert response and response.status == 200, "Home must serve HTTP 200"
+    assert page.locator("html").get_attribute("data-scroll-behavior") == "smooth"
     header = page.locator("header.pulsove-header")
     assert header.count() == 1
     assert header.evaluate("(el) => Math.round(el.getBoundingClientRect().height)") <= 56
@@ -384,6 +385,12 @@ with sync_playwright() as playwright:
     assert page.url.split("#")[-1] == "reportar", "Deep link must focus the form section"
     report_section = page.locator("#reportar")
     assert report_section.is_visible()
+    page.wait_for_function("""() => {
+      const anchor = document.getElementById('reportar');
+      if (!anchor) return false;
+      const rect = anchor.getBoundingClientRect();
+      return rect.top < innerHeight - 50 && rect.bottom > 80;
+    }""")
     assert report_section.get_by_role("heading", name="Reportar una falla de CANTV").count() == 1
     assert report_section.locator("select[name='issueTypeSlug']").count() == 1
     assert report_section.locator("select[name='stateCode']").count() == 1
