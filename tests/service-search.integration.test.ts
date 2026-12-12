@@ -15,6 +15,12 @@ async function search(q: string) {
 }
 
 describe('Directory and service API search (real PostgreSQL)', () => {
+  it('finds plain terms even without UTF8 database encoding', async () => {
+    const { data, directory } = await search('CANTV');
+    expect(data).toEqual(expect.arrayContaining([expect.objectContaining({ slug: 'cantv' })]));
+    expect(directory.services).toEqual(expect.arrayContaining([expect.objectContaining({ slug: 'cantv' })]));
+  });
+
   it.each(['pokemon go', 'POKÉMON GO', 'poke\u0301mon go'])('matches %s without changing the displayed name', async q => {
     const { data, meta, directory } = await search(q);
     expect(data).toEqual(expect.arrayContaining([expect.objectContaining({ name: 'Pokémon GO' })]));
