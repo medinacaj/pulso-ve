@@ -1,4 +1,4 @@
 mode=synthetic-public-demo
 catalogue=579
 logos=179
-source-commit=e010e3ff531657645289b8d839f45bd3dfcdd716
+source-commit=3e2dc635f350f940a3f965fc3c417026ee9c0601
