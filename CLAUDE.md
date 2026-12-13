@@ -63,11 +63,11 @@ confirmación en decisiones menores y sin dejar nada a medias.
 ```bash
 bash scripts/dev-bootstrap.sh         # entorno desde cero: deps, Postgres, .env, migraciones, semillas
 npm run dev                           # http://localhost:3000 (PORT=3100 npm run dev para otro puerto)
-npm run typecheck && npm test         # 271 pruebas; las de API usan Postgres real
+npm run typecheck && npm test         # 286 pruebas; las de API usan Postgres real
 npm run db:seed                       # idempotente (ver "Semillas y catálogo")
 npm run aggregate:run -- --window=15  # un ciclo del motor (cron externo)
 npm run dev:synthetic-traffic         # tráfico sintético; añade -- --cleanup para limpiarlo
-npm run build                         # necesita internet (next/font/google); no verificado en el sandbox
+npm run build                         # necesita internet (next/font/google); funcionó en el sandbox el 2026-12-13
 ```
 
 Requisitos: Node 22+, PostgreSQL 16+ (Redis opcional). Antes de cada bloque de

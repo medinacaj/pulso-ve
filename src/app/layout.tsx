@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Space_Grotesk, Inter, JetBrains_Mono } from 'next/font/google';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
+import { IconSprite } from '@/components/ui/IconSprite';
 import './globals.css';
 import { siteUrl, indexable } from '@/lib/seo';
 
@@ -55,6 +56,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body className="flex min-h-screen flex-col font-body antialiased">
+        <IconSprite />
         <Header />
         <main className="flex-1">{children}</main>
         <Footer />
