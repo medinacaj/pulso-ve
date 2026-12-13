@@ -8,7 +8,7 @@ Versión: 2026-10-19. **Alcance:** colaboración por tareas, sin orquestación a
 4. Mantener decisiones duraderas en documentación existente; tareas, evidencias y pendientes en Issues/PR. No duplicar el estado vivo en varios archivos Markdown.
 
 ## Roles por defecto (intercambiables según tarea)
-- **ChatGPT/Codex — implementador:** una tarea delimitada, rama específica, cambios mínimos, pruebas y PR.
+- **ChatGPT/Codex — implementador de tareas mecánicas:** solo las rutas de `AGENTS.md` › "Codex: alcance limitado" (catálogo, pruebas, documentación); rama `codex/<tema>`, cambios mínimos, pruebas y PR. Motor, diseño y configuración: Claude.
 - **GitHub Actions — validación:** tests/lint/build ya disponibles, asociados al SHA preciso. Un workflow en verde no sustituye la revisión de seguridad.
 - **Claude — revisor independiente cuando el riesgo lo justifica:** revisar diff, resultados de CI y unas pocas dependencias relevantes; priorizar defectos reales en vez de otra auditoría general.
 - **Responsable humano:** decide prioridades, permisos, despliegues y fusión, conforme a políticas del proyecto.

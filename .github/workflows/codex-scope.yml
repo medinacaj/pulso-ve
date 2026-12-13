@@ -1,0 +1,26 @@
+name: Alcance de Codex
+# Falla si un PR que no viene de Claude ni de Dependabot toca rutas reservadas a Claude
+# (motor, diseño, configuración, despliegue). Ver AGENTS.md › "Codex: alcance limitado".
+# La etiqueta `alcance-aprobado` (la pone la persona propietaria o Claude tras revisar) lo omite.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+permissions:
+  contents: read
+jobs:
+  scope:
+    if: >-
+      !startsWith(github.head_ref, 'claude/') &&
+      !startsWith(github.head_ref, 'dependabot/') &&
+      !contains(github.event.pull_request.labels.*.name, 'alcance-aprobado')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/codex-scope.test.mjs
+      - run: node scripts/check-codex-scope.mjs ${{ github.event.pull_request.base.sha }}
