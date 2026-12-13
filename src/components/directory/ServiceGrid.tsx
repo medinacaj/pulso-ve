@@ -9,8 +9,14 @@ import { BrandMark } from '@/components/home/BrandMark';
 import { FAVORITES_CHANGE_EVENT, browserFavoriteStorage, favoriteState } from '@/lib/favorites';
 import type { DirectoryService } from '@/lib/queries/directory';
 
-export function ServiceGrid({ services }: { services: DirectoryService[] }) {
+/**
+ * `pageSize` limita cuántas entradas se pintan al cargar (el directorio completo
+ * son 579: demasiado DOM para un móvil). Las páginas de categoría no lo usan, así
+ * que cada ficha sigue enlazada en HTML rastreable desde /categorias/<slug>.
+ */
+export function ServiceGrid({ services, pageSize }: { services: DirectoryService[]; pageSize?: number }) {
   const view = useView();
+  const [limit, setLimit] = useState(pageSize ?? Number.POSITIVE_INFINITY);
   const [favoriteSlugs, setFavoriteSlugs] = useState<string[]>([]);
   const [favoritesPersisted, setFavoritesPersisted] = useState(true);
   const [favoritesOnly, setFavoritesOnly] = useState(false);
@@ -32,9 +38,11 @@ export function ServiceGrid({ services }: { services: DirectoryService[] }) {
 
   const favoriteSet = useMemo(() => new Set(favoriteSlugs), [favoriteSlugs]);
   const savedInResults = services.filter((service) => favoriteSet.has(service.slug)).length;
-  const visible = favoritesOnly
+  const filtered = favoritesOnly
     ? services.filter((service) => favoriteSet.has(service.slug))
     : services;
+  const visible = favoritesOnly ? filtered : filtered.slice(0, limit);
+  const remaining = filtered.length - visible.length;
 
   if (services.length === 0) {
     return (
@@ -52,11 +60,9 @@ export function ServiceGrid({ services }: { services: DirectoryService[] }) {
           data-favorites-only
           aria-pressed={favoritesOnly}
           onClick={() => setFavoritesOnly((current) => !current)}
-          className={`inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pulse-500 ${favoritesOnly
-            ? 'border-pulse-700 bg-pulse-700 text-white'
-            : 'border-border bg-surface text-ink hover:bg-bg'}`}
+          className={favoritesOnly ? 'btn-primary' : 'btn-ghost'}
         >
-          <span aria-hidden="true">☆</span>
+          <span aria-hidden="true">{favoritesOnly ? '★' : '☆'}</span>
           Solo favoritos
           <span className={favoritesOnly ? 'text-white/90' : 'text-ink-muted'}>({savedInResults})</span>
         </button>
@@ -78,39 +84,31 @@ export function ServiceGrid({ services }: { services: DirectoryService[] }) {
             Guarda servicios con la estrella o cambia los filtros de búsqueda.
             Los favoritos permanecen solo en este navegador.
           </p>
-          <button type="button" className="mt-4 rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700"
+          <button type="button" className="btn-primary mt-4"
             onClick={() => setFavoritesOnly(false)}>Mostrar todos</button>
         </div>
       ) : view === 'list' ? (
-        <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface" data-directory-list>
+        <ul className="dl" data-directory-list>
           {visible.map((s) => (
-            <li key={s.slug} data-rapid-surge={s.surgeScore > 0 ? 'true' : 'false'} className="relative flex min-w-0 items-center transition-colors hover:bg-bg">
-              <Link
-                href={`/servicios/${encodeURIComponent(s.slug)}`}
-                aria-label={`Ver estado y reportes de ${s.name}`}
-                className="directory-service-link flex min-w-0 flex-1 flex-col gap-2 px-3 py-3 sm:flex-row sm:items-center sm:justify-between"
-              >
-                <div className="flex min-w-0 items-center gap-3">
-                  <div data-directory-brand className="h-10 w-12 shrink-0 rounded-lg bg-white p-1 shadow-sm">
+            <li key={s.slug} data-rapid-surge={s.surgeScore > 0 ? 'true' : 'false'}>
+              <Link href={`/servicios/${encodeURIComponent(s.slug)}`} aria-label={`Ver estado y reportes de ${s.name}`} className="directory-service-link dl-a">
+                <div className="dc-h">
+                  <div data-directory-brand className="dl-logo">
                     <BrandMark slug={s.slug} name={s.name} categorySlug={s.categorySlug} />
                   </div>
                   <div className="min-w-0">
-                    <p className="truncate font-semibold">{s.name}</p>
-                    <p className="truncate text-xs text-ink-muted">{s.categoryName}</p>
-                    {s.surgeScore > 0 && <p className="mt-1 text-xs font-medium text-link">↗ Reportes en aumento</p>}
+                    <p className="dc-n">{s.name}</p>
+                    <p className="dc-c">{s.categoryName}</p>
+                    {s.surgeScore > 0 && <p className="dc-s">↗ Reportes en aumento</p>}
                   </div>
                 </div>
-                <div className="flex min-w-0 flex-wrap items-center gap-2 pl-[60px] sm:shrink-0 sm:justify-end sm:gap-3 sm:pl-0">
-                  <span className="font-mono text-xs text-ink-muted tabular-nums">{s.reportsLast24h} rep. (24h)</span>
+                <div className="dl-m">
+                  <span className="dc-r">{s.reportsLast24h} rep. (24h)</span>
                   <StatusBadge status={s.status} size="sm" />
                 </div>
               </Link>
-              <div className="directory-favorite-action relative z-20 flex shrink-0 items-center gap-1 pr-2">
-                <Link href={`/servicios/${encodeURIComponent(s.slug)}#reportar`}
-                  aria-label={`Reportar falla de ${s.name}`} title={`Reportar falla de ${s.name}`}
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-red-600 text-white shadow-sm transition-colors hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-500">
-                  <span aria-hidden="true" className="text-xl font-black leading-none">!</span>
-                </Link>
+              <div className="directory-favorite-action dl-x">
+                <QuickReport slug={s.slug} name={s.name} />
                 <FavoriteButton slug={s.slug} name={s.name} inline />
               </div>
             </li>
@@ -119,40 +117,51 @@ export function ServiceGrid({ services }: { services: DirectoryService[] }) {
       ) : (
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-directory-grid>
           {visible.map((s) => (
-            <li key={s.slug} data-rapid-surge={s.surgeScore > 0 ? 'true' : 'false'} className="relative flex min-w-0 flex-col rounded-xl border border-border bg-surface shadow-sm transition-[box-shadow,background-color] hover:bg-bg hover:shadow-md">
-              <Link
-                href={`/servicios/${encodeURIComponent(s.slug)}`}
-                aria-label={`Ver estado y reportes de ${s.name}`}
-                className="directory-service-link flex min-w-0 flex-1 flex-col gap-3 px-4 pb-2 pt-4"
-              >
-                <div className="flex min-w-0 items-center gap-3">
-                  <div data-directory-brand className="h-16 w-[72px] shrink-0 rounded-lg bg-white p-1 shadow-sm">
+            <li key={s.slug} data-rapid-surge={s.surgeScore > 0 ? 'true' : 'false'} className="dc">
+              <Link href={`/servicios/${encodeURIComponent(s.slug)}`} aria-label={`Ver estado y reportes de ${s.name}`} className="directory-service-link dc-a">
+                <div className="dc-h">
+                  <div data-directory-brand className="dc-logo">
                     <BrandMark slug={s.slug} name={s.name} categorySlug={s.categorySlug} />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="line-clamp-2 font-semibold leading-snug">{s.name}</p>
-                    <p className="mt-1 truncate text-xs text-ink-muted">{s.categoryName}</p>
-                    {s.surgeScore > 0 && <p className="mt-1 text-xs font-medium text-link">↗ Reportes en aumento</p>}
+                    <p className="dc-n">{s.name}</p>
+                    <p className="dc-c">{s.categoryName}</p>
+                    {s.surgeScore > 0 && <p className="dc-s">↗ Reportes en aumento</p>}
                   </div>
                 </div>
-                {s.description && <p className="line-clamp-2 text-sm text-ink-muted">{s.description}</p>}
-                <div className="mt-auto flex min-w-0 flex-wrap items-center justify-between gap-2">
-                  <p className="font-mono text-xs text-ink-muted tabular-nums">{s.reportsLast24h} reportes (24h)</p>
+                {s.description && <p className="dc-d">{s.description}</p>}
+                <div className="dc-f">
+                  <span className="dc-r">{s.reportsLast24h} reportes (24h)</span>
                   <StatusBadge status={s.status} size="sm" />
                 </div>
               </Link>
-              <div className="directory-favorite-action relative z-20 flex items-center justify-end gap-2 px-3 pb-2">
-                <Link href={`/servicios/${encodeURIComponent(s.slug)}#reportar`}
-                  aria-label={`Reportar falla de ${s.name}`} title={`Reportar falla de ${s.name}`}
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-red-600 text-white shadow-sm transition-colors hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-500">
-                  <span aria-hidden="true" className="text-xl font-black leading-none">!</span>
-                </Link>
+              <div className="directory-favorite-action dc-x">
+                <QuickReport slug={s.slug} name={s.name} />
                 <FavoriteButton slug={s.slug} name={s.name} inline />
               </div>
             </li>
           ))}
         </ul>
       )}
+
+      {remaining > 0 && (
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-2" data-directory-more>
+          <button type="button" className="btn-ghost" onClick={() => setLimit((n) => n + (pageSize ?? remaining))}>
+            Mostrar {Math.min(pageSize ?? remaining, remaining)} más
+          </button>
+          <button type="button" className="btn-ghost" onClick={() => setLimit(Number.POSITIVE_INFINITY)}>
+            Mostrar todos ({filtered.length})
+          </button>
+        </div>
+      )}
     </>
+  );
+}
+
+function QuickReport({ slug, name }: { slug: string; name: string }) {
+  return (
+    <Link href={`/servicios/${encodeURIComponent(slug)}#reportar`} aria-label={`Reportar falla de ${name}`} title={`Reportar falla de ${name}`} className="quick-report bg-red-600">
+      <span aria-hidden="true" className="text-lg font-black leading-none">!</span>
+    </Link>
   );
 }

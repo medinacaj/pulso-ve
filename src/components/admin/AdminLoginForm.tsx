@@ -58,7 +58,7 @@ export function AdminLoginForm() {
       </div>
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
       <button type="submit" disabled={busy}
-        className="w-full rounded-md bg-brand-600 px-4 py-3 text-sm font-semibold text-white disabled:opacity-60">
+        className="w-full rounded-md bg-primary px-4 py-3 text-sm font-semibold text-white disabled:opacity-60">
         {busy ? 'Validando…' : 'Acceder con MFA'}
       </button>
     </form>

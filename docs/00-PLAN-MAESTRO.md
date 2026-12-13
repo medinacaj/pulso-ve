@@ -764,3 +764,36 @@ Origen: auditoría integral del 2026-12-05 (hallazgos H-01, H-02, H-03, H-06).
   responde `index, follow` con canonical absoluto.
 - **Pendiente (fuera de este cambio):** cabeceras de seguridad, `label-content-name-mismatch`
   y `target-size` (axe), favicon/OG/JSON-LD, 404 propio, directorio sin paginar.
+
+### Rediseño visual de la aplicación — 2026-12-13
+
+Origen: la persona propietaria calificó el diseño del sitio publicado de «pésimo».
+
+- **Ojo:** en `www.pulsove.site`, `/`, `/servicios` y `/servicios/<slug>` siguen sirviendo el
+  HTML estático de la demo (`scripts/build-pages-global-demo.mjs`), no esta app. El
+  rediseño solo se verá ahí cuando el despliegue retire esos `index.html`.
+- **Sistema visual único** (`globals.css`): una paleta semántica por tema (`bg`, `surface`,
+  `surface-2`, `ink`, `border`, `link`, `accent`, `primary`), componentes base
+  (`btn-primary`, `field`, `chip`, `panel`, `segmented`, `eyebrow`…) y fuera las capas de
+  reglas contradictorias con `!important`. Botones de acción en verde azulado `#00735f`
+  (5,8:1); el azul `brand-600` desaparece de botones y pestañas.
+- **Encabezado:** enlaces en un solo color con la página activa marcada (`aria-current`),
+  logotipo con monograma, desplazamiento horizontal con degradado en móvil.
+- **Portada:** cabecera con degradado y búsqueda grande, accesos a 4 categorías, cifras
+  en tarjetas translúcidas; aviso del motor discreto bajo la cabecera; tarjetas
+  destacadas más compactas; las 48 plataformas internacionales pasan a filas compactas
+  en paneles (de ~6 600 px a ~4 500 px de alto en escritorio); metodología en un panel.
+- **Ficha de servicio:** en móvil el botón «Reportar falla» ya no se monta sobre el
+  título ni estrecha el texto a una palabra por línea.
+- **`/servicios`:** pinta 60 entradas y ofrece «Mostrar N más» / «Mostrar todos»; filtros
+  plegados en móvil; clases cortas y símbolo SVG compartido para la estrella. HTML de
+  producción: 1,8 MB → 327 KB (28 KB con gzip). Portada: 546 KB → 230 KB. Las páginas de
+  categoría siguen listando todos sus servicios, así que cada ficha conserva un enlace
+  HTML rastreable (además del sitemap).
+- **Verificado:** typecheck, 286 pruebas, `next build` y `next start`;
+  `tests/home-cards-browser.py` completo contra el build (actualizado para la paginación);
+  contraste de todo el texto visible ≥ AA en 8 páginas × claro/oscuro con un script propio
+  (no axe); cabecera comprobada a mano (≥5,6:1).
+- **No verificado:** el sitio publicado (el sandbox no llega a `pulsove.site`) ni Safari/Firefox
+  (los filtros siempre visibles en escritorio usan `::details-content`; donde no existe,
+  quedan plegables).

@@ -167,7 +167,7 @@ export default function MethodologyPage() {
         <h1 className="mt-3 font-display text-3xl font-semibold leading-tight tracking-tight sm:text-5xl">Examinamos reportes ciudadanos para identificar posibles problemas de servicio.</h1>
         <p className="mt-5 max-w-3xl text-base leading-7 text-ink-muted">Un aumento de reportes puede ser la primera señal de una interrupción, pero no es una prueba concluyente. PulsoVE reúne la información disponible, compara patrones y explica qué puede —y qué no puede— inferirse.</p>
         <div className="mt-5 flex flex-wrap gap-3">
-          <Link href="/servicios" className="inline-flex items-center rounded-lg bg-brand-600 px-5 py-3 text-sm font-semibold text-white shadow-sm hover:bg-brand-700">Explorar servicios</Link>
+          <Link href="/servicios" className="inline-flex items-center rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[rgb(var(--primary-hover))]">Explorar servicios</Link>
           <a href="#deteccion" className="inline-flex items-center rounded-lg border border-border bg-surface px-5 py-3 text-sm font-semibold hover:bg-bg">Cómo detectamos incidentes</a>
         </div>
       </header>

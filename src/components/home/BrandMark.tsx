@@ -40,8 +40,8 @@ export function BrandMark({
 
   if (logo && logo !== failedLogo) {
     return (
-      <div className="flex h-full w-full items-center justify-center">
-        <div className="flex h-full w-full max-w-[175px] items-center justify-center rounded-lg bg-white p-1">
+      <div className="bm">
+        <div className="bm-box">
           <Image
             src={logo}
             alt={`Logotipo identificativo de ${name}`}
@@ -50,7 +50,7 @@ export function BrandMark({
             sizes="(max-width: 640px) 160px, 220px"
             unoptimized
             onError={() => setFailedLogo(logo)}
-            className="h-full max-h-[72px] w-full object-contain object-center"
+            className="bm-img"
           />
         </div>
       </div>
@@ -58,11 +58,11 @@ export function BrandMark({
   }
 
   return (
-    <div className="flex h-full w-full items-center justify-center">
+    <div className="bm">
       <span
         aria-label={`Identificador tipográfico de ${name}`}
         role="img"
-        className={`flex h-full w-full max-h-16 max-w-16 shrink-0 items-center justify-center rounded-xl text-xl font-bold tracking-tight sm:text-2xl ${tone.background} ${tone.foreground}`}
+        className={`bm-mono ${tone.background} ${tone.foreground}`}
       >
         {monogram(name)}
       </span>
