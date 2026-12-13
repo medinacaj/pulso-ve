@@ -14,6 +14,16 @@ with sync_playwright() as playwright:
     page = context.new_page()
     response = page.goto("http://127.0.0.1:3000/", wait_until="networkidle", timeout=45000)
     assert response and response.status == 200, "Home must serve HTTP 200"
+    # Next.js should serve the branded tab icon, not merely link a filename.
+    icon = page.locator("link[rel~='icon'][type='image/svg+xml']").first
+    assert icon.count() == 1, "Home must advertise the PulsoVE SVG icon"
+    icon_url = icon.evaluate("(el) => el.href")
+    assert icon_url.startswith("http://127.0.0.1:3000/"), icon_url
+    icon_response = page.request.get(icon_url)
+    assert icon_response.status == 200, "The PulsoVE icon must be served"
+    assert icon_response.headers.get("content-type", "").startswith("image/svg+xml")
+    assert 'stroke="#00c2a8"' in icon_response.text(), "The SVG must contain the PulsoVE pulse"
+
     header = page.locator("header.pulsove-header")
     assert header.count() == 1
     assert header.evaluate("(el) => Math.round(el.getBoundingClientRect().height)") <= 56

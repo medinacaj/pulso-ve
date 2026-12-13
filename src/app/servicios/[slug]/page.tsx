@@ -117,8 +117,8 @@ export default async function ServiceDetailPage({ params }: { params: Promise<{ 
         </dl>
         {statusDetail.officiallyConfirmed && <p className="mt-4 text-sm font-semibold text-status-incident">Incidente confirmado por el proveedor.</p>}
         <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
-          {service.officialUrl && <a href={service.officialUrl} target="_blank" rel="noopener noreferrer" className="text-brand-600 underline-offset-2 hover:underline">Visitar sitio oficial verificado</a>}
-          <a href="#comentarios" className="font-semibold text-brand-600 underline-offset-2 hover:underline">
+          {service.officialUrl && <a href={service.officialUrl} target="_blank" rel="noopener noreferrer" className="text-link underline-offset-2 hover:underline">Visitar sitio oficial verificado</a>}
+          <a href="#comentarios" className="font-semibold text-link underline-offset-2 hover:underline">
             Leer o escribir comentarios
           </a>
         </div>
@@ -147,7 +147,7 @@ export default async function ServiceDetailPage({ params }: { params: Promise<{ 
         </div>
         <p className="mt-5 border-t border-border pt-4 text-xs text-ink-muted">
           {profile.sourceUrl ? (
-            <>Información editorial contrastada con una <a href={profile.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-brand-600 underline underline-offset-2">fuente del proveedor</a>. La fuente describe el producto, no su disponibilidad actual.</>
+            <>Información editorial contrastada con una <a href={profile.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-link underline underline-offset-2">fuente del proveedor</a>. La fuente describe el producto, no su disponibilidad actual.</>
           ) : (
             'La reseña corporativa individual aún no tiene una fuente verificada: no se presenta como información oficial del proveedor.'
           )}

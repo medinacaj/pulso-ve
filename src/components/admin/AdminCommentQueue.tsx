@@ -76,7 +76,7 @@ export function AdminCommentQueue({ initial }: { initial: PendingComment[] }) {
             <li key={item.id} className="min-w-0 rounded-xl border border-border bg-surface p-5">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
                 <Link href={'/servicios/' + encodeURIComponent(item.serviceSlug)}
-                  className="font-semibold text-brand-600 underline-offset-2 hover:underline">
+                  className="font-semibold text-link underline-offset-2 hover:underline">
                   {item.serviceName}
                 </Link>
                 <time dateTime={item.createdAt}>{formatTimestamp(item.createdAt)}</time>

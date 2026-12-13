@@ -744,3 +744,23 @@ Cashea.
 - **No verificado:** el widget y la verificación real con Cloudflare. El sandbox bloquea
   `challenges.cloudflare.com` (`ERR_TUNNEL_CONNECTION_FAILED`). Hay que probarlo en el
   hosting con claves reales antes de activarlo.
+
+### Contraste por tema e indexación de páginas estáticas — 2026-12-05
+
+Origen: auditoría integral del 2026-12-05 (hallazgos H-01, H-02, H-03, H-06).
+
+- **KPI de la portada invisibles en tema claro:** el recuadro `bg-surface` heredaba
+  `color: #fff` de `.home-hero`. Ahora fija `text-ink`.
+- **Tokens `link` y `accent` por tema** (`globals.css` + `tailwind.config.ts`): sustituyen
+  `text-brand-600/700` (1,5:1 en oscuro) y `text-pulse-600` (3,1:1 en claro). Botones con
+  texto blanco pasan de `pulse-600` (3,4:1) a `pulse-700` `#00735f` (5,8:1).
+- **`/metodologia` se renderiza por petición** (`force-dynamic`): prerenderizada en el
+  build guardaba `noindex` y canonical relativo aunque producción fuera indexable, y
+  estaba en el sitemap. Nueva prueba `tests/indexable-routes-dynamic.test.ts`: toda ruta
+  de `ROUTE` debe exportar `dynamic = 'force-dynamic'`.
+- **Verificado:** typecheck, 286 pruebas, `next build`; axe (WCAG 2.2 AA) en 12 páginas ×
+  375/1366 px × claro/oscuro: `color-contrast` pasa de 430 nodos a 0; 0 desbordes en 8
+  resoluciones. Con `SITE_URL` + `PUBLIC_INDEXABLE=true` en ejecución, `/metodologia`
+  responde `index, follow` con canonical absoluto.
+- **Pendiente (fuera de este cambio):** cabeceras de seguridad, `label-content-name-mismatch`
+  y `target-size` (axe), favicon/OG/JSON-LD, 404 propio, directorio sin paginar.

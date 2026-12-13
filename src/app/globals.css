@@ -56,6 +56,10 @@ body {
 /* PulsoVE: a flat information index, not a set of framed marketing cards. */
 :root { --bg: 242 243 242; --surface: 255 255 255; --ink: 23 40 45; --ink-muted: 83 100 104; --border: 203 213 211; }
 .dark { --bg: 16 28 32; --surface: 30 48 52; --ink: 234 244 239; --ink-muted: 177 203 196; --border: 59 81 81; }
+/* Texto de enlaces y acentos con contraste AA (≥4,5:1) en cada tema.
+ * brand-600 y pulse-600 eran ilegibles en oscuro (1,5:1) o insuficientes en claro (3,1:1). */
+:root { --link: 31 77 104; --accent: 0 115 95; }
+.dark { --link: 156 200 220; --accent: 63 224 196; }
 .home-hero {
   color: #fff;
   background: #152c33;
