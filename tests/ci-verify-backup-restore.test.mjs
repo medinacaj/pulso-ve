@@ -23,6 +23,13 @@ if (binary === 'psql') {
     ];
     if (!(restored && process.env.FIXTURE === 'ddl'))
       rows.push(['constraint','public','reports','example_ck',['CHECK (id > 0)', true]]);
+    const original = "CHECK (((status)::text = ANY ((ARRAY['pending'::character varying, 'approved'::character varying])::text[])))";
+    const recast = "CHECK (((status)::text = ANY (ARRAY[('pending'::character varying)::text, ('approved'::character varying)::text])))";
+    const edited = "CHECK (((status)::text = ANY (ARRAY[('pending'::character varying)::text, ('deleted'::character varying)::text])))";
+    const check = !restored ? original
+      : process.env.FIXTURE === 'recast' ? recast
+      : process.env.FIXTURE === 'check-edited' ? edited : original;
+    rows.push(['constraint','public','reports','status_ck',[check, true]]);
     if (restored && process.env.FIXTURE === 'reordered') rows.reverse();
     console.log(rows.map(row => JSON.stringify(row)).join('\\n'));
   } else if (sql.includes('information_schema')) {
@@ -71,6 +78,18 @@ test('missing constraint with identical rows fails and cleans up', t => {
   assert.match(r.stderr, /Restored schema differs from original/);
   assert.doesNotMatch(r.stderr, /ALTER TABLE|example_ck/);
   assert.deepEqual(r.calls.slice(-2), ['dropdb', 'rm']);
+});
+
+test('CHECK re-deparsed by PostgreSQL with moved casts passes', t => {
+  const r = run(t, 'recast');
+  assert.equal(r.status, 0, r.stderr);
+});
+
+test('CHECK with different allowed values fails', t => {
+  const r = run(t, 'check-edited');
+  assert.equal(r.status, 1, r.stderr);
+  assert.match(r.stderr, /Restored schema differs from original: 1 entries \(constraint\)/);
+  assert.doesNotMatch(r.stderr, /status_ck|deleted/);
 });
 
 test('changed rows with identical schema still fail and clean up', t => {
