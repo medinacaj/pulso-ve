@@ -13,6 +13,9 @@ const config: Config = {
           muted: 'rgb(var(--ink-muted) / <alpha-value>)',
         },
         border: 'rgb(var(--border) / <alpha-value>)',
+        // Texto de enlace y de acento según el tema (ver globals.css).
+        link: 'rgb(var(--link) / <alpha-value>)',
+        accent: 'rgb(var(--accent) / <alpha-value>)',
         brand: {
           50: '#eef4f8',
           100: '#d6e6ee',
@@ -30,6 +33,8 @@ const config: Config = {
           400: '#3fe0c4',
           500: '#00c2a8',
           600: '#009c86',
+          // Fondo de botones con texto blanco: 5,8:1 (600 daba 3,4:1).
+          700: '#00735f',
         },
         status: {
           normal: '#1e9e6b',

@@ -94,7 +94,7 @@ export function ReportForm({
         <button
           type="button"
           onClick={() => setState({ kind: 'idle' })}
-          className="mt-3 text-sm text-brand-600 underline-offset-2 hover:underline"
+          className="mt-3 text-sm text-link underline-offset-2 hover:underline"
         >
           Enviar otro reporte
         </button>
@@ -155,7 +155,7 @@ export function ReportForm({
       </div>
 
       <details className="group rounded-lg border border-border/80 p-3">
-        <summary className="cursor-pointer text-sm font-medium text-brand-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-pulse-500">
+        <summary className="cursor-pointer text-sm font-medium text-link focus-visible:outline focus-visible:outline-2 focus-visible:outline-pulse-500">
           Añadir detalles (opcional)
         </summary>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">

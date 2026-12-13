@@ -143,7 +143,7 @@ export function TechnicalHistoryChart({
                     <button key={key} type="button" aria-pressed={mode === key}
                       onClick={() => setMode(key)}
                       className={'rounded-md px-3 py-2 text-xs font-semibold ' +
-                        (mode === key ? 'bg-pulse-600 text-white' : 'text-ink-muted hover:bg-bg')}>
+                        (mode === key ? 'bg-pulse-700 text-white' : 'text-ink-muted hover:bg-bg')}>
                       {key === 'line' ? 'Línea' : 'Barras'}
                     </button>
                   ))}

@@ -71,7 +71,7 @@ const ADDITIONAL_SOURCES = servicesSeed.filter((service) => isAdditionalLogo(ser
 export default function CreditsPage() {
   return (
     <main className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
-      <p className="text-xs font-semibold uppercase tracking-widest text-pulse-600">Transparencia editorial</p>
+      <p className="text-xs font-semibold uppercase tracking-widest text-accent">Transparencia editorial</p>
       <h1 className="mt-2 font-display text-3xl font-semibold">Créditos de marcas y logotipos</h1>
       <p className="mt-4 text-sm text-ink-muted">
         Las imágenes identifican los servicios que reciben reportes en PulsoVE.
@@ -86,7 +86,7 @@ export default function CreditsPage() {
             <span className="font-medium">{item.name}</span>
             <span className="text-sm">
               <a href={item.url} target="_blank" rel="noopener noreferrer"
-                className="text-brand-600 underline underline-offset-2 hover:text-brand-700">
+                className="text-link underline underline-offset-2 hover:underline">
                 Archivo y derechos · {item.provider}
               </a>
               {'licenseUrl' in item && item.licenseUrl && (
@@ -111,7 +111,7 @@ export default function CreditsPage() {
         Los iconos originales y sus variantes pertenecen a sus titulares; la procedencia no implica patrocinio. Si un logo falta o no está verificado, se utiliza un identificador tipográfico.
         Para solicitar una actualización o retirar un archivo, consulta el repositorio del proyecto.
       </p>
-      <Link href="/" className="mt-8 inline-block text-sm font-medium text-brand-600 underline underline-offset-4">
+      <Link href="/" className="mt-8 inline-block text-sm font-medium text-link underline underline-offset-4">
         Volver al inicio
       </Link>
     </main>

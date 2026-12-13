@@ -88,7 +88,7 @@ export function ServiceHistoryChart({
           <div className="flex flex-wrap gap-1 rounded-lg border border-border p-1">
             {MODES.map((key) => (
               <button key={key} type="button" aria-pressed={key === mode} onClick={() => setMode(key)}
-                className={`rounded-md px-3 py-2 text-xs font-semibold transition-colors ${key === mode ? 'bg-pulse-600 text-white' : 'text-ink-muted hover:bg-border/50'}`}>{MODE_LABELS[key]}</button>
+                className={`rounded-md px-3 py-2 text-xs font-semibold transition-colors ${key === mode ? 'bg-pulse-700 text-white' : 'text-ink-muted hover:bg-border/50'}`}>{MODE_LABELS[key]}</button>
             ))}
           </div>
         </fieldset>
@@ -211,7 +211,7 @@ export function ServiceHistoryChart({
         Intervalos de 1 hora (24 h) o ventanas consecutivas de 24 horas (7, 30 y 90 días), en hora de Caracas.
         La última ventana puede estar incompleta. Las líneas verticales ámbar identifican fechas con incidentes registrados.
         Esta vista muestra conteos de reportes, no disponibilidad técnica.
-        {' '}<Link href="/metodologia#deteccion" className="font-semibold text-brand-600 underline underline-offset-2 hover:text-brand-700">
+        {' '}<Link href="/metodologia#deteccion" className="font-semibold text-link underline underline-offset-2 hover:underline">
           Conoce cómo interpretamos estos reportes.
         </Link>
       </p>
