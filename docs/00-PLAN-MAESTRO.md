@@ -764,3 +764,12 @@ Origen: auditoría integral del 2026-12-05 (hallazgos H-01, H-02, H-03, H-06).
   responde `index, follow` con canonical absoluto.
 - **Pendiente (fuera de este cambio):** cabeceras de seguridad, `label-content-name-mismatch`
   y `target-size` (axe), favicon/OG/JSON-LD, 404 propio, directorio sin paginar.
+
+### Preparación de producción — 2026-12-13 (PR #167, sustituye #165)
+
+- **Ensayo de respaldo:** el fallo de #165 («Restored schema differs: 1 entries (constraint)») no era una restricción perdida. Reproducido con PostgreSQL 16.15: la CHECK de `service_comments` se restaura con los casts en otra posición (equivalente). El verificador compara las CHECK sin casts ni paréntesis; una CHECK ausente o con otros valores sigue fallando. Ensayo completo local en verde (19 tablas, catálogo e historial de Drizzle).
+- **Cron del motor en el paquete:** `build:cpanel` genera `aggregate-cron.mjs` (esbuild, archivo único) para programarlo en cPanel con `node --env-file=... aggregate-cron.mjs`, sin código fuente ni `tsx`. El workflow del paquete lo ejecuta y exige `/api/health/engine` 200.
+- **Verificado en local (modo producción, `node server.js` del paquete):** 286 pruebas Vitest y pruebas de nodo en verde, build real, 200 en portada, directorio, servicio, categoría, mapa, incidentes, estadísticas, metodología, icono, robots y sitemap (603 URL con `PUBLIC_INDEXABLE=true`); 404 real; `noindex` en modo no indexable y en `/cuenta/*`.
+- **Observado, no corregido:** el HTML de `/servicios` pesa ~1,8 MB y la portada ~0,5 MB (579 servicios renderizados), un riesgo de rendimiento en redes móviles lentas. No hay índice `/categorias` (solo `/categorias/[slug]`).
+- **Sin hacer (requiere a la persona propietaria):** base PostgreSQL 16+ real, app en cPanel, cron, dominio/DNS/TLS, Turnstile con claves reales, Search Console. Orden en `docs/DESPLIEGUE-NAMECHEAP.md`, sección «Puesta en producción».
+

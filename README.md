@@ -33,7 +33,7 @@ Ver `docs/00-PLAN-MAESTRO.md` y `docs/CATALOGO-SERVICIOS.md` para arquitectura, 
   tanto en la base de datos como a través de la API pública.
 - Configuración de proyecto (Next.js 16, Tailwind, TypeScript, Vitest) y
   variables de entorno documentadas con valores por defecto seguros.
-- 271 pruebas automatizadas (datos semilla y calidad del catálogo, registro
+- 286 pruebas automatizadas (datos semilla y calidad del catálogo, registro
   de rutas de navegación, privacidad, bandas de estado, integración real de
   `POST /api/reports`, estadística robusta del motor, combinación ponderada
   de señales).
@@ -110,7 +110,7 @@ y actualiza incidentes. **Sin `--at` (modo cron)** procesa solo ventanas
 exige ventanas consecutivas) y una ventana en curso nunca se agrega a medias.
 Repetirlo sin ventanas pendientes no hace nada, así que el cron puede ir cada
 5 minutos. Con `--at` procesa exactamente la ventana que contiene esa fecha.
-El proyecto no programa el cron: ver `docs/DESPLIEGUE-NAMECHEAP.md`.
+El proyecto no programa el cron: ver `docs/DESPLIEGUE-NAMECHEAP.md`. En el paquete de cPanel el mismo ciclo va empaquetado como `aggregate-cron.mjs` (`node --env-file=<archivo privado> aggregate-cron.mjs`), sin código fuente ni `tsx`.
 
 Si el motor lleva `ENGINE_FRESHNESS_SECONDS` (3600 por defecto) sin ejecutarse,
 inicio, directorio, servicio, incidentes y estadísticas avisan «Datos
@@ -216,7 +216,7 @@ esta carpeta. Cómo llegó aquí el proyecto, qué falta resolver y qué se veri
 | `npm run dev` / `build` / `start` | Next.js (inicio, directorio, página de servicio y API reales). `build` necesita acceso a Google Fonts |
 | `bash scripts/dev-bootstrap.sh` | Entorno de desarrollo desde cero (ver "Instalación"); idempotente, nunca toca un `.env` existente |
 | `npm run typecheck` | `tsc --noEmit` |
-| `npm test` / `test:watch` | Vitest (271 pruebas; las de integración de reportes requieren Postgres real) |
+| `npm test` / `test:watch` | Vitest (286 pruebas; las de integración de reportes requieren Postgres real) |
 | `npm run db:generate` | Genera migración SQL a partir de `schema.ts` |
 | `npm run db:migrate` | `drizzle-kit push` (sincroniza esquema directo, sin historial — útil en dev) |
 | `npm run db:migrate:deploy` | Aplica las migraciones versionadas de `drizzle/` |

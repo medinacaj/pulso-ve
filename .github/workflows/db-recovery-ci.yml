@@ -6,6 +6,7 @@ on:
       - 'drizzle/**'
       - 'src/lib/db/schema.ts'
       - 'scripts/ci-verify-backup-restore.mjs'
+      - 'tests/ci-verify-backup-restore.test.mjs'
       - '.github/workflows/db-recovery-ci.yml'
       - 'scripts/seed.ts'
       - 'tests/api-reports.test.ts'
@@ -43,6 +44,8 @@ jobs:
           cache: npm
       - name: Install locked dependencies
         run: npm ci --no-audit --no-fund
+      - name: Check restore verifier regressions with synthetic command fixtures
+        run: node --test tests/ci-verify-backup-restore.test.mjs
       - name: Apply versioned migrations to isolated PostgreSQL
         run: npm run db:migrate:deploy
       - name: Seed demonstration catalogue
