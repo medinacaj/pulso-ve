@@ -4,7 +4,7 @@ Qué servicios monitorea PulsoVE, por qué cada uno está aquí y cómo añadir 
 retirar otros. Los datos viven en `src/lib/db/seed-data/` (categorías, tipos de
 problema, servicios) y se cargan con `npm run db:seed`.
 
-- **Estado actual:** 579 servicios semilla (211 anteriores + 368 nuevos) en 18 categorías y 47 tipos de problema.
+- **Estado actual:** 581 servicios semilla (211 anteriores + 368 de la ampliación de noviembre + 2 del 19 de diciembre de 2026) en 18 categorías y 47 tipos de problema.
 - **Última revisión del catálogo:** 13 de noviembre de 2026. Las 368 fichas nuevas derivan de nombres entregados directamente por la persona solicitante; **no** tienen aún verificación individual de presencia, vigencia, logo o URL oficial.
 - **Naturaleza de los datos:** todos los servicios son **demostrativos**
   (`is_demo = true`) y ninguno tiene `official_url` (queda `null` hasta que una
@@ -28,7 +28,7 @@ Resumen de todas las categorías (incluye las nuevas fichas):
 | Categoría | Servicios |
 |---|---:|
 | `telecomunicaciones` | 47 |
-| `banca-y-pagos` | 94 |
+| `banca-y-pagos` | 96 |
 | `servicios-publicos` | 17 |
 | `plataformas-digitales` | 63 |
 | `streaming` | 24 |
@@ -45,9 +45,31 @@ Resumen de todas las categorías (incluye las nuevas fichas):
 | `seguridad-y-privacidad` | 25 |
 | `educacion-y-contenidos` | 12 |
 | `clima-y-datos` | 3 |
-| **Total** | **579** |
+| **Total** | **581** |
 
 Los cambios de naturaleza legal/regulatoria, nombres discontinuados y URLs oficiales requieren revisión posterior antes de cualquier puesta en producción.
+
+
+## Ampliación — 19 de diciembre de 2026
+
+La persona propietaria pidió 15 plataformas. **13 ya estaban** en el catálogo y no se
+duplicaron: Cashea (`cashea`), Ridery (`ridery`), Yummy (`yummy`, con su transporte en
+`yummy-rides`), PedidosYa (`pedidosya`), Farmatodo (`farmatodo`), Sistema Patria
+(`sistema-patria`), Starlink (`starlink`), Banco Digital de los Trabajadores
+(`banco-digital-de-los-trabajadores`), Thundernet (`thundernet`), SAIME (`saime`), Binance
+(`binance`, que cubre Binance P2P: es una función de la misma plataforma), Zinli (`zinli`)
+y el portal del SENIAT (`seniat`). Altas nuevas, al final de `servicesSeed`
+(`december2026ServicesSeed`) para no mover los 579 registros previos:
+
+| Servicio (`slug`) | Categoría | Evidencia |
+|---|---|---|
+| Kontigo (`kontigo`) | `banca-y-pagos` | App de ahorro y pagos en USDC usada en Venezuela: depósitos en bolívares por Pago Móvil y conversión en el BNC ([CriptoNoticias](https://www.criptonoticias.com/mercados/kontigo-activa-conversion-de-dolares-a-usdc-en-banco-nacional-de-credito-de-venezuela/)); incidente de seguridad con usuarios venezolanos afectados ([DiarioBitcoin, enero de 2026](https://www.diariobitcoin.com/venezuela/hackeo-a-kontigo-mas-de-mil-usuarios-venezolanos-afectados-por-robo-de-stablecoins/)). |
+| Movi by Bancamiga (`movi-by-bancamiga`) | `banca-y-pagos` | Cobro digital del pasaje en rutas urbanas de la Gran Caracas ([La Patilla, 6-nov-2025](https://lapatilla.com/2025/11/06/movi-by-bancamiga-transforma-el-cobro-de-pasaje-urbano/)); ampliación a Altos Mirandinos y el oriente ([La Patilla, 28-ago-2026](https://lapatilla.com/2026/08/28/bancamiga-conecta-a-amazonas-con-el-futuro-financiero/)). |
+
+Cautelas: ambas son `is_demo: true` y sin `official_url`. Las descripciones no repiten
+cifras de comercios, volumen ni licencias. Las fallas de Cashea del 22-11-2026 que citó la
+persona propietaria **no** se cargan como incidente: el motor solo registra incidentes a
+partir de reportes reales.
 
 ## 1. Criterio de inclusión
 

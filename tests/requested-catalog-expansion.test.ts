@@ -11,7 +11,7 @@ describe('catálogo ampliado solicitado: Chile, Venezuela e internacional', () =
   it('conserva los 211 registros previos sin cambiar sus slugs ni orden', () => {
     expect(originalServicesSeed).toHaveLength(211);
     expect(slugs.slice(0, 211)).toEqual(originalServicesSeed.map((item) => item.slug));
-    expect(servicesSeed).toHaveLength(579);
+    expect(servicesSeed).toHaveLength(581);
     expect(new Set(slugs).size).toBe(servicesSeed.length);
   });
 
@@ -65,5 +65,27 @@ describe('catálogo ampliado solicitado: Chile, Venezuela e internacional', () =
     for (const slug of ['skype', 'star-plus']) {
       expect(bySlug.get(slug)?.description).toContain('descontinuado');
     }
+  });
+});
+
+describe('ampliación del 19 de diciembre de 2026', () => {
+  it('cubre las 15 plataformas pedidas sin duplicar fichas existentes', () => {
+    const bySlug = new Map(servicesSeed.map((item) => [item.slug, item]));
+    const expected: Record<string, string> = {
+      cashea: 'banca-y-pagos', ridery: 'delivery-y-movilidad', yummy: 'delivery-y-movilidad',
+      'yummy-rides': 'delivery-y-movilidad', pedidosya: 'delivery-y-movilidad',
+      farmatodo: 'delivery-y-movilidad', 'sistema-patria': 'servicios-publicos',
+      starlink: 'telecomunicaciones', 'banco-digital-de-los-trabajadores': 'banca-y-pagos',
+      kontigo: 'banca-y-pagos', thundernet: 'telecomunicaciones',
+      'movi-by-bancamiga': 'banca-y-pagos', saime: 'servicios-publicos',
+      binance: 'banca-y-pagos', zinli: 'banca-y-pagos', seniat: 'servicios-publicos',
+    };
+    for (const [slug, category] of Object.entries(expected)) {
+      expect(bySlug.get(slug)?.categorySlug, slug).toBe(category);
+    }
+    const norm = (n: string) => n.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const names = servicesSeed.map((item) => norm(item.name));
+    expect(new Set(names).size).toBe(names.length);
+    expect(servicesSeed.slice(-2).map((item) => item.slug)).toEqual(['kontigo', 'movi-by-bancamiga']);
   });
 });
