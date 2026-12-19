@@ -764,3 +764,19 @@ Origen: auditoría integral del 2026-12-05 (hallazgos H-01, H-02, H-03, H-06).
   responde `index, follow` con canonical absoluto.
 - **Pendiente (fuera de este cambio):** cabeceras de seguridad, `label-content-name-mismatch`
   y `target-size` (axe), favicon/OG/JSON-LD, 404 propio, directorio sin paginar.
+
+### Catálogo: 15 plataformas pedidas — 2026-12-19
+
+- De las 15 plataformas pedidas, 13 ya existían (ver `docs/CATALOGO-SERVICIOS.md`,
+  "Ampliación — 19 de diciembre de 2026"). Nuevas: **Kontigo** y **Movi by Bancamiga**
+  (`banca-y-pagos`). Total: **581 servicios**.
+- Las altas van al final de `servicesSeed` (`december2026ServicesSeed`): los 579 slugs y su
+  orden no cambian. Conteos de pruebas y scripts de la demo de GitHub Pages pasan a 581.
+- **Verificado:** typecheck; 286 de 287 pruebas (la que falla es
+  `privacy.test.ts` "nunca devuelve la IP en texto plano": con la sal aleatoria de este
+  `.env` el hash contiene "190" por azar; no depende de este cambio). `db:seed` dos veces
+  (581 y luego 0 nuevos). `npm run dev`: `/servicios/kontigo`,
+  `/servicios/movi-by-bancamiga` y `/servicios?category=banca-y-pagos` responden 200 con
+  título y canonical propios.
+- **Producción:** la base de pulsove.site tenía 13 servicios; hasta correr `npm run db:seed`
+  allí, ninguna de estas fichas (ni las 579 previas) existe en la app real.
