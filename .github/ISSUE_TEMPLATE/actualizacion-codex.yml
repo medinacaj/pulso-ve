@@ -1,5 +1,5 @@
-name: Actualización para Codex
-description: Registrar una mejora, error, funcionalidad o decisión del producto sin iniciar su implementación.
+name: Registrar actualización
+description: Registrar una mejora, error, funcionalidad o decisión del producto sin iniciar su implementación. Claude la implementa; para trabajo rutinario de Codex usa "Tarea mecánica para Codex".
 title: "[ACTUALIZACIÓN] "
 body:
   - type: dropdown
@@ -55,7 +55,7 @@ body:
     id: aceptacion
     attributes:
       label: Criterios de aceptación
-      description: Qué debe funcionar o comprobarse. Si no están definidos, Codex debe precisarlos antes de programar.
+      description: Qué debe funcionar o comprobarse. Si no están definidos, el agente debe precisarlos antes de programar.
   - type: textarea
     id: restricciones
     attributes:

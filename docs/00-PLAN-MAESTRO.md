@@ -773,3 +773,17 @@ Origen: auditoría integral del 2026-12-05 (hallazgos H-01, H-02, H-03, H-06).
 - **Observado, no corregido:** el HTML de `/servicios` pesa ~1,8 MB y la portada ~0,5 MB (579 servicios renderizados), un riesgo de rendimiento en redes móviles lentas. No hay índice `/categorias` (solo `/categorias/[slug]`).
 - **Sin hacer (requiere a la persona propietaria):** base PostgreSQL 16+ real, app en cPanel, cron, dominio/DNS/TLS, Turnstile con claves reales, Search Console. Orden en `docs/DESPLIEGUE-NAMECHEAP.md`, sección «Puesta en producción».
 
+
+### Delegación acotada a Codex — 2026-12-13
+
+- Decisión de la persona propietaria: motor, diseño y configuración los hace siempre Claude;
+  Codex solo tareas mecánicas (catálogo, pruebas nuevas, documentación).
+- `AGENTS.md` › "Codex: alcance limitado" fija la lista cerrada de rutas permitidas y la forma
+  de trabajo (rama `codex/<tema>`, PR pequeño, pruebas, nunca fusionar).
+- Plantilla `.github/ISSUE_TEMPLATE/tarea-codex.yml` (etiqueta `codex`); la plantilla anterior
+  pasa a llamarse "Registrar actualización".
+- Check `.github/workflows/codex-scope.yml` + `scripts/check-codex-scope.mjs`: falla si un PR que
+  no viene de `claude/*` ni `dependabot/*` toca rutas reservadas o borra archivos. Se omite con la
+  etiqueta `alcance-aprobado`. Prueba: `tests/codex-scope.test.mjs` (4, en verde).
+- **No verificado:** el check en GitHub Actions hasta que corra en un PR real; que Codex respete
+  el prefijo de rama (si no, el check igualmente aplica porque solo exime `claude/` y `dependabot/`).
