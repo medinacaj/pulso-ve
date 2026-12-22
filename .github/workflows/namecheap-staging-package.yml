@@ -10,6 +10,9 @@ on:
       - 'scripts/prepare-cpanel.mjs'
       - 'scripts/verify-cpanel-artifact.mjs'
       - 'scripts/preflight-namecheap.mjs'
+      - 'scripts/aggregate-cron.ts'
+      - 'src/lib/engine/**'
+      - 'tests/cpanel-deploy.test.mjs'
       - 'tests/namecheap-preflight.test.mjs'
       - 'tests/cpanel-artifact.test.mjs'
       - 'next.config.mjs'
@@ -85,6 +88,9 @@ jobs:
             exit 1
           fi
           curl -fsS http://127.0.0.1:3057/ >/dev/null
+          # The bundled engine cycle must run from the package alone (no tsx, no source).
+          (cd .next/standalone && node aggregate-cron.mjs)
+          curl -fsS http://127.0.0.1:3057/api/health/engine | grep -q '"status":"ok"'
       - name: Upload staging package for manual Namecheap/cPanel installation
         if: github.event_name == 'workflow_dispatch' || github.event_name == 'push'
         uses: actions/upload-artifact@v4
