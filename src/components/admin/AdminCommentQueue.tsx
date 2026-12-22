@@ -96,7 +96,7 @@ export function AdminCommentQueue({ initial }: { initial: PendingComment[] }) {
               <div className="mt-3 flex flex-wrap gap-2">
                 <button type="button" disabled={processing !== null}
                   onClick={() => void moderate(item.id, 'approve')}
-                  className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+                  className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
                   Aprobar comentario
                 </button>
                 <button type="button" disabled={processing !== null}

@@ -67,7 +67,7 @@ npm run typecheck && npm test         # 286 pruebas; las de API usan Postgres re
 npm run db:seed                       # idempotente (ver "Semillas y catálogo")
 npm run aggregate:run -- --window=15  # un ciclo del motor (cron externo)
 npm run dev:synthetic-traffic         # tráfico sintético; añade -- --cleanup para limpiarlo
-npm run build                         # necesita internet (next/font/google); no verificado en el sandbox
+npm run build                         # necesita internet (next/font/google); funcionó en el sandbox el 2026-12-13
 ```
 
 Requisitos: Node 22+, PostgreSQL 16+ (Redis opcional). Antes de cada bloque de

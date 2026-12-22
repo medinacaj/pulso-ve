@@ -68,7 +68,7 @@ export function ServiceComments({
   }
 
   return (
-    <section id="comentarios" className="service-detail-panel mt-8 scroll-mt-24 rounded-xl border border-border bg-surface p-5 sm:p-7"
+    <section id="comentarios" className="service-detail-panel panel mt-8 scroll-mt-24 p-5 sm:p-7"
       aria-labelledby="service-comments-title">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="service-comments-title" className="font-display text-xl font-semibold">Comentarios de la comunidad</h2>
@@ -125,7 +125,7 @@ export function ServiceComments({
         )}
         {result === 'error' && <p role="alert" className="text-sm text-status-incident">{message}</p>}
         <button type="submit" disabled={!consent || body.trim().length < 15 || result === 'sending'}
-          className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50">
+          className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-[rgb(var(--primary-hover))] disabled:cursor-not-allowed disabled:opacity-50">
           {result === 'sending' ? 'Enviando…' : 'Enviar comentario'}
         </button>
       </form>

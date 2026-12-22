@@ -3,26 +3,44 @@
 @tailwind utilities;
 
 /*
- * Tokens semánticos (fondo/superficie/texto/borde) sobre la paleta
- * brand/pulse/status ya definida en tailwind.config.ts. Separados de esa
- * paleta a propósito: el fondo de página no debe quedar teñido de azul en
- * cada superficie, solo donde el azul es la elección deliberada (marca,
- * enlaces, foco).
+ * PulsoVE — sistema visual.
+ *
+ * Una sola paleta semántica por tema (fondo, superficie, texto, borde, enlace,
+ * acento y acción principal). Los colores de categoría solo identifican temas
+ * (nunca un estado operativo) y los colores de estado solo indican estados.
+ * Contrastes comprobados (WCAG AA, ≥4,5:1 para texto normal):
+ *   claro:  ink-muted #4e5c61 sobre bg #f5f6f4 = 6,4:1 · link #006957 = 6,1:1
+ *   oscuro: ink-muted #a0b2b0 sobre bg #0c1418 = 8,4:1 · link #5edcc4 = 11:1
+ *   botón principal: blanco sobre #00735f = 5,8:1 en ambos temas.
  */
 :root {
-  --bg: 248 250 252;
+  --bg: 245 246 244;
   --surface: 255 255 255;
-  --ink: 15 23 32;
-  --ink-muted: 91 102 114;
-  --border: 226 232 238;
+  --surface-2: 238 241 239;
+  --ink: 17 28 33;
+  --ink-muted: 78 92 97;
+  --border: 219 225 223;
+  --link: 0 105 87;
+  --accent: 0 115 95;
+  --primary: 0 115 95;
+  --primary-hover: 0 92 76;
+  --hero-from: #0b2427;
+  --hero-to: #11393a;
 }
 
 .dark {
-  --bg: 11 18 32;
-  --surface: 18 27 43;
-  --ink: 238 242 246;
-  --ink-muted: 148 163 180;
-  --border: 38 50 68;
+  --bg: 12 20 24;
+  --surface: 21 32 37;
+  --surface-2: 28 41 47;
+  --ink: 236 243 240;
+  --ink-muted: 160 178 176;
+  --border: 43 59 64;
+  --link: 94 220 196;
+  --accent: 94 220 196;
+  --primary: 0 115 95;
+  --primary-hover: 0 135 112;
+  --hero-from: #08181b;
+  --hero-to: #0e2c2e;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -38,12 +56,17 @@
 
 html {
   scroll-behavior: smooth;
+  color-scheme: light;
 }
+html.dark { color-scheme: dark; }
 
 body {
   background-color: rgb(var(--bg));
   color: rgb(var(--ink));
+  font-feature-settings: 'cv11', 'ss01';
 }
+
+h1, h2, h3 { text-wrap: balance; }
 
 /* Foco visible y consistente — nunca solo color (brief, sección 18). */
 :focus-visible {
@@ -51,72 +74,152 @@ body {
   outline-offset: 2px;
 }
 
+/* ------------------------------------------------------------------ */
+/* Componentes base reutilizables                                      */
+/* ------------------------------------------------------------------ */
+@layer components {
+  .container-page { @apply mx-auto w-full max-w-6xl px-4 sm:px-6; }
 
+  .eyebrow {
+    @apply text-[11px] font-semibold uppercase tracking-[0.16em] text-accent;
+  }
+  .section-title { @apply font-display text-xl font-semibold tracking-tight sm:text-2xl; }
+  .section-lead { @apply mt-1.5 max-w-2xl text-sm leading-6 text-ink-muted; }
+  .fine-print { @apply text-xs leading-5 text-ink-muted; }
 
-/* PulsoVE: a flat information index, not a set of framed marketing cards. */
-:root { --bg: 242 243 242; --surface: 255 255 255; --ink: 23 40 45; --ink-muted: 83 100 104; --border: 203 213 211; }
-.dark { --bg: 16 28 32; --surface: 30 48 52; --ink: 234 244 239; --ink-muted: 177 203 196; --border: 59 81 81; }
-/* Texto de enlaces y acentos con contraste AA (≥4,5:1) en cada tema.
- * brand-600 y pulse-600 eran ilegibles en oscuro (1,5:1) o insuficientes en claro (3,1:1). */
-:root { --link: 31 77 104; --accent: 0 115 95; }
-.dark { --link: 156 200 220; --accent: 63 224 196; }
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold text-white transition-colors;
+    background-color: rgb(var(--primary));
+  }
+  .btn-primary:hover { background-color: rgb(var(--primary-hover)); }
+
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-sm font-medium text-ink transition-colors hover:bg-surface-2;
+  }
+
+  .field {
+    @apply w-full min-w-0 rounded-lg border border-border bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-muted;
+  }
+  .field:focus { border-color: rgb(var(--accent)); }
+
+  .chip {
+    @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-medium text-ink transition-colors;
+  }
+  .chip:hover { border-color: rgb(var(--accent)); }
+
+  .panel {
+    @apply rounded-2xl border border-border bg-surface;
+  }
+
+  .text-link-u { @apply font-medium text-link underline-offset-4 hover:underline; }
+
+  /* Segmented control (Tarjetas / Lista, periodos). */
+  .segmented { @apply inline-flex rounded-lg border border-border bg-surface p-0.5; }
+  .segmented > button {
+    @apply rounded-md px-3 py-1.5 text-sm font-medium text-ink-muted transition-colors hover:text-ink;
+  }
+  .segmented > button[aria-pressed='true'] { @apply text-white; background-color: rgb(var(--primary)); }
+
+  .fav {
+    @apply flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-accent transition-colors hover:bg-pulse-500/10;
+  }
+
+  /* Botón rojo de reporte rápido: icono pequeño, independiente del enlace. */
+  .quick-report {
+    @apply relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-red-600 text-white transition-colors hover:bg-red-700;
+  }
+  .quick-report:focus-visible { outline-color: #ef4444; }
+}
+
+/* Logotipo o monograma (BrandMark): clases cortas porque se repite cientos de veces. */
+.bm { display: flex; height: 100%; width: 100%; align-items: center; justify-content: center; }
+.bm-box { display: flex; height: 100%; width: 100%; max-width: 175px; align-items: center; justify-content: center; border-radius: 8px; background: #fff; padding: 4px; }
+.bm-img { height: 100%; max-height: 72px; width: 100%; object-fit: contain; object-position: center; }
+.bm-mono { display: flex; height: 100%; width: 100%; max-height: 64px; max-width: 64px; flex-shrink: 0; align-items: center; justify-content: center; border-radius: 12px; font-size: 1.25rem; font-weight: 700; letter-spacing: -0.025em; }
+@media (min-width: 640px) { .bm-mono { font-size: 1.5rem; } }
+
+/* ------------------------------------------------------------------ */
+/* Encabezado                                                          */
+/* ------------------------------------------------------------------ */
+.pulsove-header {
+  box-shadow: 0 1px 0 rgb(var(--border)), 0 4px 16px rgb(17 28 33 / .04);
+}
+.dark .pulsove-header { box-shadow: 0 1px 0 rgb(var(--border)), 0 4px 16px rgb(0 0 0 / .25); }
+.pulsove-nav-link {
+  position: relative;
+  color: rgb(var(--ink-muted));
+}
+.pulsove-nav-link:hover { color: rgb(var(--ink)); }
+.pulsove-nav-link[aria-current='page'] { color: rgb(var(--ink)); }
+.pulsove-nav-link[aria-current='page']::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 2px;
+  height: 2px;
+  border-radius: 2px;
+  background: #00c2a8;
+}
+/* La navegación puede desplazarse en horizontal en móvil: un degradado indica que hay más. */
+.pulsove-nav { scrollbar-width: none; mask-image: linear-gradient(to right, #000 calc(100% - 18px), transparent); }
+.pulsove-nav::-webkit-scrollbar { display: none; }
+@media (min-width: 640px) { .pulsove-nav { mask-image: none; } }
+
+/* ------------------------------------------------------------------ */
+/* Portada                                                             */
+/* ------------------------------------------------------------------ */
 .home-hero {
+  position: relative;
+  overflow: hidden;
   color: #fff;
-  background: #152c33;
-  border: 0;
+  background: linear-gradient(135deg, var(--hero-from), var(--hero-to));
+  isolation: isolate;
 }
-.home-hero h1 {
-  color: #fff;
-  max-width: 650px;
-  font-weight: 800;
-  letter-spacing: -.045em;
+/* Trazo de pulso decorativo, solo CSS; no transmite información. */
+.home-hero::before {
+  content: '';
+  position: absolute;
+  inset: auto -10% -6px -10%;
+  height: 120px;
+  z-index: -1;
+  opacity: .16;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 120' preserveAspectRatio='none'%3E%3Cpath d='M0 80h150l18-46 26 78 22-58 14 26h120l16-30 20 44 14-14h200' fill='none' stroke='%2300c2a8' stroke-width='2.5' stroke-linejoin='round'/%3E%3C/svg%3E") center bottom / 100% 100% no-repeat;
 }
-.home-hero p { color: #bdd4cf; }
-.home-hero a:not([class*="bg-"]) { color: #84ded0; }
-.home-hero > div { padding-top: 36px; padding-bottom: 36px; }
-.home-hero > .home-intro-steps { padding-top: 17px; padding-bottom: 22px; }
-.home-hero > div > div:last-child {
-  border: 0;
-  border-radius: 0;
-  background: #213d41;
-  box-shadow: none;
-}
-.home-hero > div > div:last-child p { color: #c3dad3; }
-.home-featured-band, .dark .home-featured-band {
-  background: none;
-  border: 0;
-  border-radius: 0;
-}
-.home-platform-band, .dark .home-platform-band {
-  background: rgb(var(--surface) / .46);
-  border: 0;
-}
+.home-hero h1 { color: #fff; }
+.home-hero p { color: #bcd6d0; }
+.home-hero .field { border-color: transparent; background: #fff; color: #111c21; }
+.home-hero .field::placeholder { color: #5b6a6e; }
+.home-hero-stat { color: #fff; background: rgb(255 255 255 / .07); border: 1px solid rgb(255 255 255 / .12); }
+.home-hero-stat dt { color: #a9c9c2; }
+.home-hero-chip { color: #d9f1ec; border: 1px solid rgb(255 255 255 / .18); }
+.home-hero-chip:hover { color: #fff; border-color: #3fe0c4; }
+
+/* ------------------------------------------------------------------ */
+/* Tarjetas destacadas de la portada                                   */
+/* ------------------------------------------------------------------ */
 .service-tile {
   --tile-accent: #126c72;
   --tile-wash: #e7f5f2;
-  border: 0 !important;
-  border-top: 0 !important;
-  border-radius: 13px !important;
+  border: 0;
+  border-radius: 13px;
   background: rgb(var(--surface));
   background-image: none;
-  box-shadow: 0 2px 5px rgb(19 39 44 / .07), 0 9px 22px rgb(19 39 44 / .09) !important;
-  transition: background .18s ease, box-shadow .18s ease, transform .18s ease;
+  box-shadow: 0 0 0 1px rgb(var(--border) / .7), 0 1px 2px rgb(17 28 33 / .05), 0 6px 18px rgb(17 28 33 / .06);
+  transition: box-shadow .18s ease, transform .18s ease;
 }
 .service-tile:hover, .service-tile:focus-within {
-  background: #e4f0ee;
   transform: translateY(-2px);
-  box-shadow: 0 4px 10px rgb(19 39 44 / .10), 0 16px 32px rgb(19 39 44 / .13) !important;
+  box-shadow: 0 0 0 1px rgb(var(--accent) / .35), 0 4px 10px rgb(17 28 33 / .08), 0 16px 32px rgb(17 28 33 / .10);
 }
-.dark .service-tile { box-shadow: 0 4px 15px rgb(0 0 0 / .23) !important; }
+.dark .service-tile { box-shadow: 0 0 0 1px rgb(var(--border)), 0 6px 18px rgb(0 0 0 / .28); }
 .dark .service-tile:hover, .dark .service-tile:focus-within {
-  background: #2b4445;
-  box-shadow: 0 9px 25px rgb(0 0 0 / .3) !important;
+  box-shadow: 0 0 0 1px rgb(var(--accent) / .45), 0 12px 28px rgb(0 0 0 / .38);
 }
 .service-tile-chart { color: var(--tile-accent); }
-/* Extend the native link across the whole card, including empty footer space.
- * Do not nest the footer's report/favorite actions in a link: controls must
- * remain individually keyboard reachable and independently clickable.
- */
+
+/* El enlace nativo cubre toda la tarjeta, incluido el pie vacío. Las acciones
+ * de reporte y favorito NO se anidan en él: siguen siendo controles independientes. */
 .service-tile-link::after {
   content: "";
   position: absolute;
@@ -135,45 +238,29 @@ body {
   background: transparent;
   pointer-events: none;
 }
-.service-tile-actions a, .service-tile-actions button {
-  pointer-events: auto;
-}
-.service-tile-actions button { border-radius: 9px; }
+.service-tile-actions a, .service-tile-actions button { pointer-events: auto; }
 .service-tile-actions a:active, .service-tile-actions button:active { transform: scale(.95); }
 @media (prefers-reduced-motion: reduce) {
   .service-tile:hover, .service-tile:focus-within { transform: none; }
   .service-tile-actions a:active, .service-tile-actions button:active { transform: none; }
 }
-.service-tile[data-category="telecomunicaciones"],
-.service-tile[data-category="nube-e-infraestructura"] { --tile-accent: #146e97; --tile-wash: #e7f3fc; }
-.service-tile[data-category="correo-y-productividad"],
-.service-tile[data-category="plataformas-digitales"] { --tile-accent: #7660a2; --tile-wash: #f1edfc; }
-.service-tile[data-category="videojuegos"],
-.service-tile[data-category="streaming"] { --tile-accent: #a63761; --tile-wash: #fbeaf0; }
-.service-tile[data-category="banca-y-pagos"],
-.service-tile[data-category="comercio-global"] { --tile-accent: #80520e; --tile-wash: #fff3dc; }
-.service-tile[data-category="servicios-publicos"],
-.service-tile[data-category="delivery-y-movilidad"] { --tile-accent: #136956; --tile-wash: #e8f6e8; }
-.service-tile[data-category="inteligencia-artificial"] { --tile-accent: #7056b3; --tile-wash: #f1eaff; }
-.service-tile[data-category="apuestas-y-loterias"] { --tile-accent: #93516c; --tile-wash: #fbeef2; }
-@media (max-width: 639px) {
-  .home-hero > div { padding-top: 26px; padding-bottom: 26px; }
-  .home-hero h1 { font-size: 30px; }
-}
 
-/* Service detail: quiet elevation without decorative colored borders. */
-.service-detail-panel {
-  box-shadow: 0 2px 8px rgb(19 39 44 / .055), 0 12px 28px rgb(19 39 44 / .055);
-}
-.dark .service-detail-panel {
-  box-shadow: 0 4px 14px rgb(0 0 0 / .18);
-}
-
-/* Category identity belongs in content, not generic colored card borders.
- * Chosen colors retain >=4.5:1 contrast with both normal and hover surfaces
- * in light and dark themes (including small 10–12px category labels).
- */
+/* Identidad de categoría en la etiqueta y en el fondo del logotipo. Cada
+ * color mantiene ≥4,5:1 sobre la superficie normal y la de hover, en ambos temas. */
 .service-tile [data-card-title] p { color: var(--tile-accent); }
+.service-tile[data-category="telecomunicaciones"],
+.service-tile[data-category="nube-e-infraestructura"] { --tile-accent: #146e97; --tile-wash: #e9f3fa; }
+.service-tile[data-category="correo-y-productividad"],
+.service-tile[data-category="plataformas-digitales"] { --tile-accent: #6b559a; --tile-wash: #f1eefa; }
+.service-tile[data-category="videojuegos"],
+.service-tile[data-category="streaming"] { --tile-accent: #a63761; --tile-wash: #fbedf2; }
+.service-tile[data-category="banca-y-pagos"],
+.service-tile[data-category="comercio-global"] { --tile-accent: #80520e; --tile-wash: #fcf3e2; }
+.service-tile[data-category="servicios-publicos"],
+.service-tile[data-category="delivery-y-movilidad"] { --tile-accent: #136956; --tile-wash: #eaf5eb; }
+.service-tile[data-category="inteligencia-artificial"] { --tile-accent: #6a52aa; --tile-wash: #f2edfd; }
+.service-tile[data-category="apuestas-y-loterias"] { --tile-accent: #93516c; --tile-wash: #fbeff3; }
+
 .dark .service-tile { --tile-accent: #8bd8d4; }
 .dark .service-tile[data-category="telecomunicaciones"],
 .dark .service-tile[data-category="nube-e-infraestructura"] { --tile-accent: #87c8f3; }
@@ -188,9 +275,27 @@ body {
 .dark .service-tile[data-category="inteligencia-artificial"] { --tile-accent: #c5aeff; }
 .dark .service-tile[data-category="apuestas-y-loterias"] { --tile-accent: #efb0cf; }
 
-/* Directory cards and list rows are full native links; stars stay separate.
- * Empty card/row space navigates, without nesting interactive controls.
- */
+/* Los logotipos tienen fondo blanco propio: el lavado de categoría los enmarca
+ * con un margen fino, sin una segunda tarjeta dentro de la tarjeta. */
+.service-tile [data-card-logo] {
+  background: var(--tile-wash);
+  border-radius: 10px;
+  padding: 6px;
+}
+.service-tile [data-card-logo] > div > div { border-radius: 7px; max-width: none; }
+
+/* ------------------------------------------------------------------ */
+/* Plataformas internacionales: filas compactas                        */
+/* ------------------------------------------------------------------ */
+.platform-row { transition: background-color .15s ease, box-shadow .15s ease; }
+.platform-row:hover, .platform-row:focus-within { background: rgb(var(--surface-2)); }
+.platform-row-link::after { content: ''; position: absolute; inset: 0; border-radius: 12px; }
+.platform-row-link:focus-visible { outline: none; }
+.platform-row-link:focus-visible::after { outline: 3px solid #00c2a8; outline-offset: -3px; }
+
+/* ------------------------------------------------------------------ */
+/* Directorio (/servicios y categorías)                                */
+/* ------------------------------------------------------------------ */
 .directory-service-link::after {
   content: "";
   position: absolute;
@@ -205,57 +310,47 @@ body {
   outline-offset: -3px;
 }
 .directory-favorite-action { pointer-events: none; }
-.directory-favorite-action button { pointer-events: auto; }
+.directory-favorite-action a, .directory-favorite-action button { pointer-events: auto; }
 
-/* Compact navigation remains a single line, with accessible 44px theme icon. */
-.pulsove-header { box-shadow: 0 2px 10px rgb(25 42 51 / .065); }
-.dark .pulsove-header { box-shadow: 0 2px 12px rgb(0 0 0 / .2); }
-.pulsove-brand { color: #173e46; }
-.dark .pulsove-brand { color: #eef8f5; }
-.pulsove-nav-link { color: #176e83; }
-.pulsove-nav-link:nth-child(2) { color: #684a9d; }
-.pulsove-nav-link:nth-child(3) { color: #98621e; }
-.pulsove-nav-link:nth-child(4) { color: #a43962; }
-.pulsove-nav-link:nth-child(5) { color: #136c61; }
-.pulsove-nav-link:hover { color: #092b40; text-decoration: underline; text-underline-offset: 5px; }
-.dark .pulsove-nav-link { color: #94d4ed; }
-.dark .pulsove-nav-link:nth-child(2) { color: #c6b1fa; }
-.dark .pulsove-nav-link:nth-child(3) { color: #f8cc87; }
-.dark .pulsove-nav-link:nth-child(4) { color: #f8a7c7; }
-.dark .pulsove-nav-link:nth-child(5) { color: #9be2d2; }
-.dark .pulsove-nav-link:hover { color: #fff; }
-.pulsove-header-report { background-color: #a43b61; }
-.pulsove-header-report:hover { background-color: #822849; }
-
-/* More varied editorial color, not fake alerts or decorative border strips. */
-.home-hero .home-intro-steps li:nth-child(2) > span { color: #f5cd82; }
-.home-hero .home-intro-steps li:nth-child(3) > span { color: #ffb3b7; }
-.home-featured-band > div:first-child p:first-child { color: #684a9d; }
-.dark .home-featured-band > div:first-child p:first-child { color: #c6b1fa; }
-.home-platform-band > div > div:first-child > p:first-child { color: #146e97; }
-.dark .home-platform-band > div > div:first-child > p:first-child { color: #94d4ed; }
-.service-tile [data-card-logo] {
-  background: var(--tile-wash);
-  border-radius: 11px;
-  margin: 5px 6px 1px;
-  width: calc(100% - 12px);
+/* Clases cortas a propósito: se repiten en 579 entradas y el HTML de /servicios
+ * pesaba 1,8 MB, casi la mitad en listas de utilidades de Tailwind. */
+.dc {
+  position: relative; display: flex; min-width: 0; flex-direction: column;
+  border-radius: 12px; background: rgb(var(--surface));
+  box-shadow: 0 0 0 1px rgb(var(--border)), 0 1px 2px rgb(17 28 33 / .04);
+  transition: box-shadow .15s ease;
 }
-.dark .service-tile { --tile-wash: #e7f5f2; }
-.dark .service-tile[data-category="telecomunicaciones"],
-.dark .service-tile[data-category="nube-e-infraestructura"] { --tile-wash: #e7f3fc; }
-.dark .service-tile[data-category="correo-y-productividad"],
-.dark .service-tile[data-category="plataformas-digitales"] { --tile-wash: #f1edfc; }
-.dark .service-tile[data-category="videojuegos"],
-.dark .service-tile[data-category="streaming"] { --tile-wash: #fbeaf0; }
-.dark .service-tile[data-category="banca-y-pagos"],
-.dark .service-tile[data-category="comercio-global"] { --tile-wash: #fff3dc; }
-.dark .service-tile[data-category="servicios-publicos"],
-.dark .service-tile[data-category="delivery-y-movilidad"] { --tile-wash: #e8f6e8; }
-.dark .service-tile[data-category="inteligencia-artificial"] { --tile-wash: #f1eaff; }
-.dark .service-tile[data-category="apuestas-y-loterias"] { --tile-wash: #fbeef2; }
+.dc:hover, .dc:focus-within { box-shadow: 0 0 0 1px rgb(var(--accent) / .45), 0 8px 20px rgb(17 28 33 / .08); }
+.dark .dc:hover, .dark .dc:focus-within { box-shadow: 0 0 0 1px rgb(var(--accent) / .5), 0 8px 20px rgb(0 0 0 / .35); }
+.dc-a { display: flex; min-width: 0; flex: 1 1 auto; flex-direction: column; gap: 10px; padding: 14px 14px 6px; }
+.dc-h { display: flex; min-width: 0; align-items: center; gap: 12px; }
+.dc-logo { height: 52px; width: 64px; flex-shrink: 0; border-radius: 10px; background: #fff; padding: 4px; box-shadow: 0 0 0 1px rgb(var(--border)); }
+.dc-n { font-weight: 600; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.dc-c { margin-top: 2px; font-size: 12px; color: rgb(var(--ink-muted)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dc-s { margin-top: 4px; font-size: 12px; font-weight: 500; color: rgb(var(--link)); }
+.dc-d { font-size: 13px; line-height: 1.45; color: rgb(var(--ink-muted)); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.dc-f { margin-top: auto; display: flex; min-width: 0; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.dc-r { font-family: var(--font-mono), monospace; font-size: 12px; color: rgb(var(--ink-muted)); font-variant-numeric: tabular-nums; }
+.dc-x { position: relative; z-index: 20; display: flex; align-items: center; justify-content: flex-end; gap: 6px; padding: 0 10px 8px; }
 
-/* The landing starts with search; usage documentation belongs in #ayuda. */
-.home-hero > div { padding-top: 20px; padding-bottom: 20px; }
-@media (max-width: 639px) {
-  .home-hero > div { padding-top: 16px; padding-bottom: 16px; }
+.dl { overflow: hidden; border-radius: 12px; background: rgb(var(--surface)); box-shadow: 0 0 0 1px rgb(var(--border)); }
+.dl > li + li { border-top: 1px solid rgb(var(--border)); }
+.dl > li { position: relative; display: flex; min-width: 0; align-items: center; transition: background-color .15s ease; }
+.dl > li:hover { background: rgb(var(--surface-2)); }
+.dl-a { display: flex; min-width: 0; flex: 1 1 auto; flex-direction: column; gap: 6px; padding: 10px 12px; }
+@media (min-width: 640px) { .dl-a { flex-direction: row; align-items: center; justify-content: space-between; } }
+.dl-logo { height: 40px; width: 48px; flex-shrink: 0; border-radius: 8px; background: #fff; padding: 3px; box-shadow: 0 0 0 1px rgb(var(--border)); }
+.dl-m { display: flex; min-width: 0; flex-wrap: wrap; align-items: center; gap: 12px; padding-left: 60px; }
+@media (min-width: 640px) { .dl-m { flex-shrink: 0; padding-left: 0; } }
+.dl-x { position: relative; z-index: 20; display: flex; flex-shrink: 0; align-items: center; gap: 4px; padding-right: 8px; }
+
+/* Filtros del directorio: plegados en móvil; siempre visibles en pantallas anchas
+ * donde el navegador permite estilizar ::details-content (si no, siguen plegables). */
+@media (min-width: 640px) {
+  .dir-filters::details-content { content-visibility: visible; display: contents; }
+  .dir-filters > summary { display: none; }
 }
+
+/* Fichas de servicio: elevación suave, sin bordes de color decorativos. */
+.service-detail-panel { box-shadow: 0 1px 2px rgb(17 28 33 / .04), 0 8px 24px rgb(17 28 33 / .05); }
+.dark .service-detail-panel { box-shadow: 0 6px 18px rgb(0 0 0 / .22); }

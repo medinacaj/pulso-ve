@@ -37,12 +37,11 @@ export function FavoriteButton({ slug, name, inline = false }: { slug: string; n
       aria-pressed={isFavorite}
       title={!persisted ? 'Favoritos temporales: no se guardarán al recargar' : isFavorite ? 'Quitar de favoritos' : 'Guardar favorito en este navegador'}
       onClick={onToggle}
-      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-accent transition-colors hover:bg-pulse-500/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pulse-500 ${inline ? "relative" : "absolute right-3 top-3 z-10 sm:right-4 sm:top-4"}`}
+      className={inline ? 'fav relative' : 'fav absolute right-3 top-3 z-10 sm:right-4 sm:top-4'}
     >
-      <svg viewBox="0 0 24 24" width="25" height="25" aria-hidden="true"
-        fill={isFavorite ? 'currentColor' : 'none'} stroke="currentColor"
-        strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-        <path d="m12 2.5 3 6.12 6.75.98-4.88 4.76 1.16 6.72L12 17.91l-6.03 3.17 1.15-6.72-4.87-4.76 6.74-.98L12 2.5Z" />
+      {/* Símbolo compartido (IconSprite en el layout): evita repetir el trazo en cientos de tarjetas. */}
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill={isFavorite ? 'currentColor' : 'none'}>
+        <use href="#i-star" />
       </svg>
       {!persisted && <span className="sr-only" role="status">Favoritos temporales: no se guardarán al recargar esta página.</span>}
     </button>
