@@ -63,7 +63,7 @@ confirmación en decisiones menores y sin dejar nada a medias.
 ```bash
 bash scripts/dev-bootstrap.sh         # entorno desde cero: deps, Postgres, .env, migraciones, semillas
 npm run dev                           # http://localhost:3000 (PORT=3100 npm run dev para otro puerto)
-npm run typecheck && npm test         # 286 pruebas; las de API usan Postgres real
+npm run typecheck && npm test         # 305 pruebas; las de API y el ciclo del motor usan Postgres real
 npm run db:seed                       # idempotente (ver "Semillas y catálogo")
 npm run aggregate:run -- --window=15  # un ciclo del motor (cron externo)
 npm run dev:synthetic-traffic         # tráfico sintético; añade -- --cleanup para limpiarlo
@@ -77,18 +77,22 @@ comandos con base de datos comprueba que Postgres esté arriba (`pg_isready`;
 
 ## Mapa del código
 
-- `src/app/` — `page.tsx` (inicio), `servicios/` y `servicios/[slug]`, `api/` (9
-  endpoints públicos). **No hay** `robots`, `sitemap`, `not-found`, favicon ni imagen
-  OG todavía. Las páginas de mapa, incidentes, estadísticas y metodología (Etapa 4d)
-  no existen: sus enlaces pasan por `src/lib/nav.ts`.
-- `src/lib/db/` — `schema.ts` (17 tablas), `client.ts`, `seed-data/` (categorías, tipos
-  de problema, estados, servicios). `scripts/seed.ts` las siembra.
-- `src/lib/engine/` — agregación, línea base, anomalías, ciclo de vida de incidentes.
+- `src/app/` — `page.tsx` (inicio), `servicios/`, `categorias/[slug]`, `mapa`,
+  `incidentes`, `estadisticas`, `metodologia`, `cuenta/`, `centro-control/`, `api/`,
+  `robots`, `sitemap`, `not-found`, `error`, `opengraph-image`. Cuentas, Centro de Control
+  y Turnstile están desactivados por defecto.
+- `src/lib/db/` — `schema.ts` (18 tablas; `baselines` en desuso), `client.ts`, `seed-data/` (categorías, tipos
+  de problema, estados, servicios). `scripts/seed-catalog.ts` las siembra.
+- `src/lib/engine/` — `cycle.ts` procesa una ventana en una transacción. `engine_runs` dice qué
+  ventanas se procesaron; `aggregated_windows` guarda solo las que tuvieron reportes: nunca
+  interpretes una ventana ausente de ambas como cero.
 - `src/lib/queries/` — lecturas compartidas por API y páginas (`status.ts` deriva el
   estado). `src/lib/api/respond.ts` (sobre de respuesta), `security/`, `privacy.ts`,
   `validation/`, `nav.ts` (registro de rutas).
 - `src/components/` — `layout/`, `directory/`, `service/`, `ui/`.
-- `tests/` — Vitest (7 archivos). `drizzle/` — migraciones 0000 y 0001.
+- `tests/` — Vitest, node:test y navegador (Python). `drizzle/` — migraciones 0000 a 0004.
+- ZIP de cPanel (`npm run build:cpanel`): `server.js`, `aggregate-cron.mjs` (cron del motor) y
+  `preparar-base.mjs` (migraciones + catálogo). En local borra antes `.next/standalone/.env`.
 - `docs/` — plan maestro, catálogo de servicios, SEO pendiente, migración a Code.
 
 ## Convenciones
@@ -110,7 +114,7 @@ comandos con base de datos comprueba que Postgres esté arriba (`pg_isready`;
 
 ## Semillas y catálogo
 
-71 servicios en 8 categorías, 25 tipos de problema. `db:seed` **sincroniza** categorías y
+581 servicios en 18 categorías, 47 tipos de problema. `db:seed` **sincroniza** categorías y
 tipos de problema (upsert por `slug`) y solo **inserta** los estados y servicios que falten
 (un servicio pudo editarse después). Todos son `is_demo: true`, sin `official_url`. Para
 añadir o retirar servicios o categorías sigue `docs/CATALOGO-SERVICIOS.md` (criterio de
@@ -126,7 +130,7 @@ de problema propios o su formulario solo ofrecería "Otro" (lo comprueba una pru
 - Un `Date` crudo dentro de una plantilla `sql` de Drizzle necesita `.toISOString()`.
 - `aggregated_windows` no tiene índice UNIQUE: se hace delete-then-insert por ventana.
 - Las pruebas de API **insertan filas reales** (8) en la base de desarrollo: límpialas
-  (`delete from reports; delete from aggregated_windows; delete from baselines;`) o la
+  (`delete from reports; delete from aggregated_windows; delete from engine_runs;`) o la
   portada mostrará cifras de prueba.
 - El rate limit en memoria (sin `REDIS_URL`) se reinicia con el proceso.
 - `next dev` regenera el bloque de `AGENTS.md`: no lo edites a mano; la primera línea de
@@ -140,23 +144,19 @@ de problema propios o su formulario solo ofrecería "Otro" (lo comprueba una pru
 
 ## Estado y hoja de ruta
 
-Hecho: Etapas 1–3 (datos, API, motor) y 4a–4c (inicio, directorio, servicio con reporte),
-catálogo ampliado a 71 servicios, registro de rutas, menú móvil.
+Hecho: Etapas 1–4 completas, SEO técnico base, Turnstile, cuentas, Centro de Control
+(comentarios y auditoría), sondeo HTTPS opcional, rediseño visual, catálogo de 581
+servicios y motor reestructurado (2026-12-22).
 
-Pendiente, en orden: **SEO técnico base antes de publicar nada** (robots, sitemap,
-canonical, Open Graph, JSON-LD, favicon, dominio y regla de indexación; ver
-`docs/SEO-PENDIENTE.md`) · **4d** (gráfico histórico con `recharts`, mapa, incidentes,
-estadísticas, metodología; al crearlas, activar en `nav.ts`) · **5** Turnstile y
-geolocalización aproximada · **6** panel admin y `create-admin` (los slugs no deben poder
-editarse sin redirección; `/admin` con noindex y autenticación) · **7** abuso avanzado ·
-**8** tiempo real (SSE) · **9** observabilidad · **10** e2e/carga/Docker/CI, ESLint y 9
-vulnerabilidades solo de herramientas de desarrollo (vitest/vite/esbuild).
+Pendiente, en orden: **retirar la demo estática de pulsove.site y publicar el ZIP nuevo**
+(`docs/DESPLIEGUE-NAMECHEAP.md`) · indexación y Search Console · Turnstile con claves
+reales · fuentes técnicas autorizadas · **7** abuso coordinado · **8** tiempo real ·
+**9** alertas de operación · **10** ESLint y vulnerabilidades de herramientas de desarrollo.
 
 Brechas conocidas: señales técnica y oficial del motor sin fuente real (se excluyen y el
-resto se renormaliza); municipios sin sembrar; el directorio hace una consulta de estado
-por servicio (N+1); el SEO no se probó contra un dominio real ni en
+resto se renormaliza); municipios sin sembrar; el SEO no se probó contra un dominio real ni en
 Google Search Console (no se usó); revisión legal profesional de apuestas y loterías
-pendiente; `npm run build` sin verificar en el sandbox.
+pendiente.
 
 ## Documentos (léelos por ruta cuando el trabajo los toque)
 

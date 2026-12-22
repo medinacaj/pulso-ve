@@ -158,7 +158,7 @@ incidents + incident_regions + services.status (a añadir: Etapa 3)
 ### Datos
 
 Ver Parte 6 (en el propio `schema.ts`, que ya es la fuente de verdad) —
-17 tablas, descritas con su propósito en los comentarios del archivo.
+18 tablas, descritas con su propósito en los comentarios del archivo.
 
 ### Seguridad
 
@@ -836,3 +836,27 @@ Origen: la persona propietaria calificó el diseño del sitio publicado de «pé
   título y canonical propios.
 - **Producción:** la base de pulsove.site tenía 13 servicios; hasta correr `npm run db:seed`
   allí, ninguna de estas fichas (ni las 579 previas) existe en la app real.
+
+### Motor reestructurado y puesta a punto — 2026-12-22
+
+Origen: la persona propietaria pidió revisar todas las mejoras y reestructurar si hacía
+falta. Conclusión: rehacer desde cero no aporta; el problema estructural era el motor.
+
+- **Medido antes:** el motor guardaba una fila por servicio y ventana aunque no hubiera
+  reportes. Con 14 días simulados y 579–581 servicios: 779 702 filas, 185 MB y 78 s por
+  ciclo (dos sentencias por cada uno de 97 608 grupos). Crecía sin límite.
+- **Ahora:** `engine_runs` registra cada ventana procesada y `aggregated_windows` solo
+  actividad real (migración 0004, conserva el historial). Agregación en una sentencia;
+  referencia al vuelo solo para servicios con señal. Mismo escenario: menos de 1 s.
+- **Fallos corregidos:** los reportes sospechosos contaban igual que los normales; la
+  ventana evaluada formaba parte de su propia referencia; un incidente pasado se volvía «lo
+  habitual»; un fallo a mitad dejaba la ventana por procesada sin puntuar; dos crones
+  podían solaparse. Con poco historial se compara con la misma hora de todos los días:
+  fiabilidad plena en unos 4 días en vez de unas 4 semanas.
+- **Portada y directorio:** una consulta de estado en vez de una por servicio (96 → 12 ms y
+  78 → 6 ms de datos).
+- **Despliegue:** el ZIP incluye `preparar-base.mjs` (migraciones y catálogo).
+- **Web:** cabeceras de seguridad, 404 y error propios, imagen al compartir, título propio
+  por página en redes y datos estructurados (`WebSite`, `BreadcrumbList`).
+- **No verificado:** el sitio publicado, PostgreSQL del hosting, validadores de Google ni
+  tráfico real; los umbrales siguen sin calibrar con reportes reales.
