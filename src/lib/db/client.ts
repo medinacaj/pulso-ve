@@ -17,8 +17,12 @@ const client = postgres(databaseUrl, {
   max: process.env.NODE_ENV === 'production' ? 10 : 5,
   idle_timeout: 20,
   connect_timeout: 10,
+  onnotice: () => {}, // avisos informativos (p. ej. «ya existe»); los errores siguen lanzándose
 });
 
 export const db = drizzle(client, { schema });
 
 export type Database = typeof db;
+
+/** La base o una transacción abierta sobre ella. */
+export type DbExecutor = Database | Parameters<Parameters<Database['transaction']>[0]>[0];

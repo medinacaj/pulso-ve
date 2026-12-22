@@ -167,6 +167,8 @@ export const reports = pgTable(
   },
   (t) => ({
     serviceCreatedIdx: index('reports_service_created_idx').on(t.serviceId, t.createdAt),
+    // Agregación del motor y cifras de 24 h: filtran por fecha sin fijar un servicio.
+    createdAtIdx: index('reports_created_at_idx').on(t.createdAt),
     anonHashIdx: index('reports_anon_hash_idx').on(t.anonymousHash),
     ipPrefixIdx: index('reports_ip_prefix_idx').on(t.ipPrefixHash),
   }),
@@ -227,6 +229,30 @@ export const technicalChecks = pgTable(
 // ---------------------------------------------------------------------------
 // Línea base y ventanas agregadas (motor de detección)
 // ---------------------------------------------------------------------------
+/**
+ * Una fila por ventana que el motor terminó de procesar. Permite que
+ * `aggregated_windows` guarde solo actividad real: una ventana procesada sin fila
+ * para un servicio significa cero reportes; una ventana sin fila aquí significa que
+ * el motor no la analizó (nunca se interpreta como cero).
+ */
+export const engineRuns = pgTable(
+  'engine_runs',
+  {
+    windowStart: timestamp('window_start', { withTimezone: true }).primaryKey(),
+    windowMinutes: integer('window_minutes').notNull(),
+    servicesWithReports: integer('services_with_reports').notNull().default(0),
+    finishedAt: timestamp('finished_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({
+    finishedAtIdx: index('engine_runs_finished_at_idx').on(t.finishedAt),
+  }),
+);
+
+/**
+ * En desuso desde la migración 0004: la referencia se calcula al vuelo
+ * (src/lib/engine/baseline.ts). La tabla se conserva para poder volver a una versión
+ * anterior de la aplicación; se retirará en una migración posterior.
+ */
 export const baselines = pgTable(
   'baselines',
   {
@@ -272,8 +298,6 @@ export const aggregatedWindows = pgTable(
   },
   (t) => ({
     serviceWindowIdx: index('aw_service_window_idx').on(t.serviceId, t.windowStart),
-    // Último ciclo del motor (src/lib/queries/engine.ts) y última ventana procesada
-    // (src/lib/engine/cycle.ts) sin recorrer la tabla entera.
     createdAtIdx: index('aw_created_at_idx').on(t.createdAt),
     windowStartIdx: index('aw_window_start_idx').on(t.windowStart),
   }),

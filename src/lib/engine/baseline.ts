@@ -1,88 +1,137 @@
-import { and, eq, gte, isNull, lt } from 'drizzle-orm';
-import { db } from '@/lib/db/client';
-import { services, aggregatedWindows, baselines } from '@/lib/db/schema';
+import { and, eq, gt, gte, inArray, isNull, lt, or, sql } from 'drizzle-orm';
+import type { DbExecutor } from '@/lib/db/client';
+import { aggregatedWindows, engineRuns, incidents, services } from '@/lib/db/schema';
 import { getCaracasWeekdayHour } from './time-bucket';
 import { median, medianAbsoluteDeviation } from './robust-stats';
 
 const LOOKBACK_DAYS = Number(process.env.BASELINE_LOOKBACK_DAYS ?? 90);
+const DAY_MS = 24 * 60 * 60_000;
+
+/** Muestras a partir de las cuales el día de la semana concreto es fiable por sí solo. */
+export const MIN_WEEKDAY_SAMPLES = 15;
 
 /**
- * Recalcula baselines para todos los servicios activos a partir del
- * historial de aggregated_windows (service-wide y por estado por
- * separado). El bucketing por (weekday, hour) se hace en memoria, no en
- * SQL — con el volumen actual (MVP) es simple y suficiente; si el volumen
- * crece, migrar a EXTRACT(dow/hour FROM window_start AT TIME ZONE
- * 'America/Caracas') es la optimización natural, no resuelta aquí.
- *
- * Idempotente vía borrar-e-insertar por el mismo motivo que aggregate.ts:
- * `baselines_unique_bucket` sí es UNIQUE, pero con state_id nullable un
- * upsert dirigido a ese índice no deduplicaría correctamente las filas
- * service-wide (NULL != NULL en Postgres).
+ * Tope de lo que un incidente descuenta de la referencia. Una falla no debe volverse
+ * "lo habitual", pero un nivel más alto que dura más de un día sí es el nuevo nivel.
  */
-export async function recomputeBaselines(now: Date = new Date()): Promise<{ bucketsUpdated: number }> {
-  const since = new Date(now.getTime() - LOOKBACK_DAYS * 24 * 60 * 60 * 1000);
+export const MAX_INCIDENT_EXCLUSION_MS = DAY_MS;
 
-  const activeServices = await db.select({ id: services.id }).from(services).where(eq(services.active, true));
+export interface Reference {
+  /** 'weekday_hour': mismo día y hora. 'hour': misma hora de cualquier día (poco historial). */
+  scope: 'weekday_hour' | 'hour';
+  median: number;
+  /** MAD, nunca 0. */
+  dispersion: number;
+  sampleSize: number;
+}
 
-  let bucketsUpdated = 0;
+export interface ReferenceSample {
+  weekday: number;
+  value: number;
+}
 
-  for (const service of activeServices) {
-    const historical = await db
-      .select({
-        stateId: aggregatedWindows.stateId,
-        windowStart: aggregatedWindows.windowStart,
-        totalReports: aggregatedWindows.totalReports,
-      })
-      .from(aggregatedWindows)
-      .where(
-        and(
-          eq(aggregatedWindows.serviceId, service.id),
-          gte(aggregatedWindows.windowStart, since),
-          lt(aggregatedWindows.windowStart, now),
-        ),
-      );
+/**
+ * Referencia habitual a partir de las ventanas anteriores de la misma hora. Con
+ * pocas semanas de historial, el día concreto tiene muy pocas muestras (4 por
+ * semana): se usa la misma hora de todos los días hasta reunir MIN_WEEKDAY_SAMPLES.
+ */
+export function chooseReference(samples: readonly ReferenceSample[], weekday: number): Reference {
+  const sameDay = samples.filter((s) => s.weekday === weekday);
+  const useWeekday = sameDay.length >= MIN_WEEKDAY_SAMPLES;
+  const values = (useWeekday ? sameDay : samples).map((s) => s.value);
+  const m = median(values);
+  return {
+    scope: useWeekday ? 'weekday_hour' : 'hour',
+    median: m,
+    dispersion: medianAbsoluteDeviation(values, m) || 1,
+    sampleSize: values.length,
+  };
+}
 
-    type Bucket = { stateId: string | null; weekday: number; hour: number; values: number[] };
-    const buckets = new Map<string, Bucket>();
+export interface IncidentPeriod {
+  startedAt: Date;
+  endedAt: Date | null;
+}
 
-    for (const row of historical) {
-      const { weekday, hour } = getCaracasWeekdayHour(row.windowStart);
-      const key = `${row.stateId ?? 'null'}:${weekday}:${hour}`;
-      const existing = buckets.get(key);
-      if (existing) {
-        existing.values.push(row.totalReports);
-      } else {
-        buckets.set(key, { stateId: row.stateId, weekday, hour, values: [row.totalReports] });
-      }
+/** ¿Cae la ventana dentro de un incidente (incluida la ventana elevada previa a su apertura)? */
+export function duringIncident(windowStart: Date, periods: readonly IncidentPeriod[], windowMinutes: number): boolean {
+  const t = windowStart.getTime();
+  return periods.some(({ startedAt, endedAt }) => {
+    const from = startedAt.getTime() - windowMinutes * 60_000;
+    const cap = startedAt.getTime() + MAX_INCIDENT_EXCLUSION_MS;
+    const to = Math.min(endedAt?.getTime() ?? cap, cap);
+    return t >= from && t < to;
+  });
+}
+
+/**
+ * Referencia de cada servicio para la ventana indicada. Solo cuentan ventanas
+ * realmente procesadas (`engine_runs`), anteriores a la evaluada, de la misma
+ * duración, posteriores al alta del servicio y fuera de incidentes.
+ */
+export async function loadReferences(
+  tx: DbExecutor,
+  serviceIds: readonly string[],
+  windowStart: Date,
+  windowMinutes: number,
+): Promise<Map<string, Reference>> {
+  if (serviceIds.length === 0) return new Map();
+  const ids = [...serviceIds];
+  const since = new Date(windowStart.getTime() - LOOKBACK_DAYS * DAY_MS);
+  const { weekday, hour } = getCaracasWeekdayHour(windowStart);
+
+  const runs = await tx
+    .select({ windowStart: engineRuns.windowStart })
+    .from(engineRuns)
+    .where(and(
+      gte(engineRuns.windowStart, since),
+      lt(engineRuns.windowStart, windowStart),
+      eq(engineRuns.windowMinutes, windowMinutes),
+      sql`extract(hour from ${engineRuns.windowStart} at time zone 'America/Caracas') = ${hour}`,
+    ));
+
+  const activity = await tx
+    .select({
+      serviceId: aggregatedWindows.serviceId,
+      windowStart: aggregatedWindows.windowStart,
+      weighted: aggregatedWindows.weightedReports,
+    })
+    .from(aggregatedWindows)
+    .where(and(
+      inArray(aggregatedWindows.serviceId, ids),
+      isNull(aggregatedWindows.stateId),
+      gte(aggregatedWindows.windowStart, since),
+      lt(aggregatedWindows.windowStart, windowStart),
+      sql`extract(hour from ${aggregatedWindows.windowStart} at time zone 'America/Caracas') = ${hour}`,
+    ));
+
+  const periods = await tx
+    .select({ serviceId: incidents.serviceId, startedAt: incidents.startedAt, endedAt: incidents.endedAt })
+    .from(incidents)
+    .where(and(
+      inArray(incidents.serviceId, ids),
+      lt(incidents.startedAt, new Date(windowStart.getTime() + windowMinutes * 60_000)),
+      or(isNull(incidents.endedAt), gt(incidents.endedAt, since)),
+    ));
+
+  const serviceRows = await tx
+    .select({ id: services.id, createdAt: services.createdAt })
+    .from(services)
+    .where(inArray(services.id, ids));
+
+  const weightedAt = new Map(activity.map((a) => [`${a.serviceId}:${a.windowStart.getTime()}`, a.weighted]));
+  const processed = runs.map((r) => ({ at: r.windowStart, weekday: getCaracasWeekdayHour(r.windowStart).weekday }));
+
+  return new Map(serviceRows.map((service) => {
+    const own = periods.filter((p) => p.serviceId === service.id);
+    const samples: ReferenceSample[] = [];
+    for (const run of processed) {
+      const value = weightedAt.get(`${service.id}:${run.at.getTime()}`);
+      // Antes del alta no había dónde reportar: ese cero no es un cero observado.
+      if (value === undefined && run.at < service.createdAt) continue;
+      if (duringIncident(run.at, own, windowMinutes)) continue;
+      samples.push({ weekday: run.weekday, value: value ?? 0 });
     }
-
-    for (const bucket of buckets.values()) {
-      const m = median(bucket.values);
-      const mad = medianAbsoluteDeviation(bucket.values, m);
-
-      await db
-        .delete(baselines)
-        .where(
-          and(
-            eq(baselines.serviceId, service.id),
-            bucket.stateId ? eq(baselines.stateId, bucket.stateId) : isNull(baselines.stateId),
-            eq(baselines.weekday, bucket.weekday),
-            eq(baselines.hour, bucket.hour),
-          ),
-        );
-
-      await db.insert(baselines).values({
-        serviceId: service.id,
-        stateId: bucket.stateId,
-        weekday: bucket.weekday,
-        hour: bucket.hour,
-        medianReports: m,
-        dispersion: mad > 0 ? mad : 1, // nunca 0 — evita división por cero en anomaly.ts
-        sampleSize: bucket.values.length,
-      });
-      bucketsUpdated++;
-    }
-  }
-
-  return { bucketsUpdated };
+    return [service.id, chooseReference(samples, weekday)];
+  }));
 }

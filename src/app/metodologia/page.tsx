@@ -53,7 +53,7 @@ const FEATURES = [
 
 const PROCESS = [
   ['01', 'Recibimos', 'Se registran el servicio, el problema y el estado elegido. Se aplica limitación de frecuencia por identidad anónima y, cuando hay una red confiable, controles adicionales.'],
-  ['02', 'Establecemos una referencia', 'El sistema compara ventanas de actividad con la mediana y dispersión histórica de ese servicio, día de la semana y hora en Venezuela. El período de referencia predeterminado es de hasta 90 días.'],
+  ['02', 'Establecemos una referencia', 'El sistema compara ventanas de actividad con la mediana y dispersión histórica de ese servicio, día de la semana y hora en Venezuela. Con pocas semanas de historial se usa la misma hora de todos los días. El período predeterminado es de hasta 90 días y las ventanas de un incidente no cuentan como actividad habitual (hasta un día).'],
   ['03', 'Buscamos señales consistentes', 'Se consideran la desviación, diversidad de reportantes, persistencia de la actividad y distribución regional. Las señales técnicas u oficiales ausentes se excluyen, no se inventan.'],
   ['04', 'Comunicamos con cautela', 'Los umbrales predeterminados exigen al menos dos reportantes distintos y dos ventanas consecutivas elevadas para abrir un incidente. Sin evidencia suficiente se indica explícitamente.'],
 ] as const;

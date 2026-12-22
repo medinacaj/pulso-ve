@@ -1,12 +1,12 @@
-import { and, desc, eq, gte, isNull, lte, ne } from 'drizzle-orm';
-import { db } from '@/lib/db/client';
+import { and, desc, eq, gte, ne } from 'drizzle-orm';
+import type { DbExecutor } from '@/lib/db/client';
 import { incidents, incidentRegions, aggregatedWindows } from '@/lib/db/schema';
 
 // Umbral de apertura = límite inferior de "posible interrupción" (sección
 // 9.6). Cierre una banda por debajo para evitar parpadeo en el límite.
 const OPEN_THRESHOLD = Number(process.env.INCIDENT_OPEN_CONFIDENCE ?? 55);
 const CLOSE_THRESHOLD = Number(process.env.INCIDENT_CLOSE_CONFIDENCE ?? 40);
-const MIN_CONSECUTIVE_WINDOWS = Number(process.env.INCIDENT_MIN_CONSECUTIVE_WINDOWS ?? 2);
+export const MIN_CONSECUTIVE_WINDOWS = Number(process.env.INCIDENT_MIN_CONSECUTIVE_WINDOWS ?? 2);
 // Evita que un solo reportante (o un hash duplicado) abra un incidente por
 // sí solo (brief, sección 9.7: "diversidad de reportantes suficiente").
 const MIN_UNIQUE_REPORTERS = Number(process.env.INCIDENT_MIN_UNIQUE_REPORTERS ?? 2);
@@ -45,7 +45,7 @@ function severityForConfidence(confidence: number): string {
   return 'moderate'; // mismo valor que el default de la columna
 }
 
-async function upsertIncidentRegions(incidentId: string, serviceId: string, windowStart: Date, confidence: number) {
+async function upsertIncidentRegions(db: DbExecutor, incidentId: string, serviceId: string, windowStart: Date, confidence: number) {
   const stateRows = await db
     .select({ stateId: aggregatedWindows.stateId, totalReports: aggregatedWindows.totalReports })
     .from(aggregatedWindows)
@@ -74,12 +74,19 @@ export interface LifecycleResult {
   incidentId: string | null;
 }
 
+/**
+ * @param recentWindows ventanas **procesadas** más recientes (la actual primero), con
+ *   confianza 0 donde el servicio no tuvo reportes. Una ventana que el motor no
+ *   procesó no debe aparecer: así un hueco del cron no cuenta como continuidad.
+ */
 export async function updateIncidentLifecycle(
+  db: DbExecutor,
   serviceId: string,
   windowStart: Date,
   confidence: number,
   uniqueReporters: number,
   windowMinutes: number,
+  recentWindows: readonly ScoredWindow[],
 ): Promise<LifecycleResult> {
   const [openIncident] = await db
     .select()
@@ -87,19 +94,6 @@ export async function updateIncidentLifecycle(
     .where(and(eq(incidents.serviceId, serviceId), ne(incidents.status, 'resolved')))
     .orderBy(desc(incidents.startedAt))
     .limit(1);
-
-  const recentWindows = await db
-    .select({ confidence: aggregatedWindows.confidence, windowStart: aggregatedWindows.windowStart })
-    .from(aggregatedWindows)
-    .where(and(
-      eq(aggregatedWindows.serviceId, serviceId),
-      isNull(aggregatedWindows.stateId),
-      lte(aggregatedWindows.windowStart, windowStart),
-      gte(aggregatedWindows.windowStart,
-        new Date(windowStart.getTime() - (MIN_CONSECUTIVE_WINDOWS - 1) * windowMinutes * 60_000)),
-    ))
-    .orderBy(desc(aggregatedWindows.windowStart))
-    .limit(MIN_CONSECUTIVE_WINDOWS);
 
   const shouldOpenOrEscalate =
     confidence >= OPEN_THRESHOLD &&
@@ -124,7 +118,7 @@ export async function updateIncidentLifecycle(
           updatedAt: new Date(),
         })
         .where(eq(incidents.id, openIncident.id));
-      await upsertIncidentRegions(openIncident.id, serviceId, windowStart, confidence);
+      await upsertIncidentRegions(db, openIncident.id, serviceId, windowStart, confidence);
       return { action: 'updated', incidentId: openIncident.id };
     }
 
@@ -142,7 +136,7 @@ export async function updateIncidentLifecycle(
       })
       .returning({ id: incidents.id });
 
-    await upsertIncidentRegions(created.id, serviceId, windowStart, confidence);
+    await upsertIncidentRegions(db, created.id, serviceId, windowStart, confidence);
     return { action: 'opened', incidentId: created.id };
   }
 

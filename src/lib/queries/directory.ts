@@ -1,7 +1,7 @@
-import { and, asc, eq, ilike, sql } from 'drizzle-orm';
+import { and, asc, eq, gte, ilike, sql } from 'drizzle-orm';
 import { db } from '@/lib/db/client';
 import { services, categories, reports, incidents } from '@/lib/db/schema';
-import { statusForService } from './status';
+import { getOpenIncidentStatuses } from './status';
 import type { OperationalStatus } from '@/lib/engine/status-bands';
 import { getRecentSurgeScores } from './report-surges';
 
@@ -55,11 +55,24 @@ export async function getDirectoryServices(params: {
   status?: OperationalStatus;
   sort?: DirectorySort;
 }): Promise<{ services: DirectoryService[]; total: number }> {
-  const since24h = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+  const since24h = new Date(Date.now() - 24 * 60 * 60 * 1000);
 
   const conditions = [eq(services.active, true)];
   if (params.q) conditions.push(ilike(services.name, `%${params.q}%`));
   if (params.category) conditions.push(eq(categories.slug, params.category));
+
+  // Cada conteo en su subconsulta: unir reportes e incidentes a la vez multiplica filas.
+  const recent = db
+    .select({ serviceId: reports.serviceId, reports24h: sql<number>`count(*)::int`.as('reports_24h') })
+    .from(reports)
+    .where(gte(reports.createdAt, since24h))
+    .groupBy(reports.serviceId)
+    .as('recent');
+  const history = db
+    .select({ serviceId: incidents.serviceId, incidentsTotal: sql<number>`count(*)::int`.as('incidents_total') })
+    .from(incidents)
+    .groupBy(incidents.serviceId)
+    .as('history');
 
   const rows = await db
     .select({
@@ -69,25 +82,22 @@ export async function getDirectoryServices(params: {
       description: services.description,
       categorySlug: categories.slug,
       categoryName: categories.name,
-      reportsLast24h: sql<number>`count(distinct ${reports.id}) filter (where ${reports.createdAt} >= ${since24h})::int`,
-      incidentsAllTime: sql<number>`count(distinct ${incidents.id})::int`,
+      reportsLast24h: sql<number>`coalesce(${recent.reports24h}, 0)::int`,
+      incidentsAllTime: sql<number>`coalesce(${history.incidentsTotal}, 0)::int`,
     })
     .from(services)
     .innerJoin(categories, eq(categories.id, services.categoryId))
-    .leftJoin(reports, eq(reports.serviceId, services.id))
-    .leftJoin(incidents, eq(incidents.serviceId, services.id))
+    .leftJoin(recent, eq(recent.serviceId, services.id))
+    .leftJoin(history, eq(history.serviceId, services.id))
     .where(and(...conditions))
-    .groupBy(services.id, categories.slug, categories.name)
     .orderBy(asc(services.name));
 
-  const surgeByServiceId = await getRecentSurgeScores();
-  let withStatus: DirectoryService[] = await Promise.all(
-    rows.map(async ({ id, ...rest }) => ({
-      ...rest,
-      surgeScore: surgeByServiceId.get(id) ?? 0,
-      status: await statusForService(id),
-    })),
-  );
+  const [surgeByServiceId, openStatuses] = await Promise.all([getRecentSurgeScores(), getOpenIncidentStatuses()]);
+  let withStatus: DirectoryService[] = rows.map(({ id, ...rest }) => ({
+    ...rest,
+    surgeScore: surgeByServiceId.get(id) ?? 0,
+    status: openStatuses.get(id) ?? 'insufficient_data',
+  }));
 
   if (params.status) {
     withStatus = withStatus.filter((s) => s.status === params.status);

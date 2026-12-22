@@ -15,6 +15,9 @@
  * ventanas de 15 min terminando ahora + algo de variedad en días
  * recientes.
  *
+ * El motor solo compara con ventanas que ya procesó (tabla engine_runs): en una base
+ * nueva, ejecuta antes `aggregate:run -- --at=` sobre las ventanas del historial.
+ *
  * Uso: npm run dev:synthetic-traffic
  * Limpieza: npm run dev:synthetic-traffic -- --cleanup
  */
@@ -42,6 +45,8 @@ async function ensureTestService() {
       categoryId: category.id,
       officialUrl: null,
       isDemo: true,
+      // El motor ignora las ventanas anteriores al alta: sin esto no habría referencia.
+      createdAt: new Date(Date.now() - 6 * 7 * 24 * 60 * 60_000),
     })
     .returning();
   return created;

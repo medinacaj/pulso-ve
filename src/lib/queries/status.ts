@@ -1,37 +1,7 @@
-import { and, desc, eq, ne } from 'drizzle-orm';
+import { and, asc, desc, eq, ne } from 'drizzle-orm';
 import { db } from '@/lib/db/client';
-import { incidents, aggregatedWindows } from '@/lib/db/schema';
+import { engineRuns, incidents } from '@/lib/db/schema';
 import { STATUS_LABELS_ES, type OperationalStatus } from '@/lib/engine/status-bands';
-
-/**
- * Estado visible de un servicio cuando no se necesita el detalle completo
- * (confianza, incidentId, etc. — eso lo da getServiceStatusDetail). Para
- * listados (inicio, directorio) basta con el estado derivado de un
- * incidente abierto, o insufficient_data si no hay ninguno.
- */
-export async function statusForService(serviceId: string): Promise<OperationalStatus> {
-  const [openIncident] = await db
-    .select({ status: incidents.status })
-    .from(incidents)
-    .where(and(eq(incidents.serviceId, serviceId), ne(incidents.status, 'resolved')))
-    .limit(1);
-
-  if (!openIncident) return 'insufficient_data';
-
-  switch (openIncident.status) {
-    case 'possible':
-      return 'possible_outage';
-    case 'detected':
-      return 'outage_detected';
-    case 'high_confidence':
-    case 'confirmed':
-      return 'outage_high_confidence';
-    case 'recovering':
-      return 'possible_outage';
-    default:
-      return 'insufficient_data';
-  }
-}
 
 // incidents.status (brief, sección 7.5/9.6) -> OperationalStatus visible.
 // 'resolved' no debería llegar aquí (se filtra antes con ne('resolved')),
@@ -47,6 +17,20 @@ const INCIDENT_STATUS_TO_OPERATIONAL: Record<
   recovering: 'possible_outage',
   resolved: 'normal',
 };
+
+/**
+ * Estado visible de los servicios con un incidente abierto, en UNA consulta (inicio
+ * y directorio listan cientos de servicios). Un servicio ausente del mapa no tiene
+ * incidente abierto: es 'insufficient_data', no 'normal'.
+ */
+export async function getOpenIncidentStatuses(): Promise<Map<string, OperationalStatus>> {
+  const rows = await db
+    .select({ serviceId: incidents.serviceId, status: incidents.status })
+    .from(incidents)
+    .where(ne(incidents.status, 'resolved'))
+    .orderBy(asc(incidents.startedAt)); // el más reciente se queda en el mapa
+  return new Map(rows.map((r) => [r.serviceId, INCIDENT_STATUS_TO_OPERATIONAL[r.status]]));
+}
 
 export interface ServiceStatusDetail {
   status: OperationalStatus;
@@ -103,12 +87,11 @@ export async function getServiceStatusDetail(serviceId: string): Promise<Service
     };
   }
 
-  const [latestWindow] = await db
-    .select()
-    .from(aggregatedWindows)
-    .where(eq(aggregatedWindows.serviceId, serviceId))
-    .orderBy(desc(aggregatedWindows.windowStart))
+  const [latestRun] = await db
+    .select({ windowStart: engineRuns.windowStart, createdAt: engineRuns.finishedAt })
+    .from(engineRuns)
+    .orderBy(desc(engineRuns.windowStart))
     .limit(1);
 
-  return unverifiedStatusFromWindow(latestWindow);
+  return unverifiedStatusFromWindow(latestRun);
 }

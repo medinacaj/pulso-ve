@@ -1,8 +1,5 @@
-import { and, desc, eq, gte, isNotNull, isNull, lte } from 'drizzle-orm';
-import { db } from '@/lib/db/client';
-import { aggregatedWindows, baselines, officialUpdates } from '@/lib/db/schema';
+import type { Reference } from './baseline';
 import { modifiedZScore } from './robust-stats';
-import { getCaracasWeekdayHour } from './time-bucket';
 
 /**
  * Pesos de la sección 9.4 del brief, vía .env (decisión ya tomada en
@@ -75,150 +72,60 @@ export function officialSignalEligible(
     && published >= instant - 24 * 60 * 60_000;
 }
 
-export interface ScoreResult {
-  anomalyScore: number;
-  confidence: number;
-  technicalScore: number;
-  reliabilityFactor: number;
-  baselineSampleSize: number;
+/** Actividad de un servicio en una ventana, tal como la guarda aggregate.ts. */
+export interface WindowActivity {
+  totalReports: number;
+  /** Suma de pesos: un reporte sospechoso cuenta 0,2. */
+  weightedReports: number;
+  uniqueReporters: number;
+  distinctStates: number;
 }
 
-export async function scoreWindow(
-  serviceId: string,
-  windowStart: Date,
-  windowMinutes: number,
-): Promise<ScoreResult | null> {
-  const [current] = await db
-    .select()
-    .from(aggregatedWindows)
-    .where(
-      and(
-        eq(aggregatedWindows.serviceId, serviceId),
-        isNull(aggregatedWindows.stateId),
-        eq(aggregatedWindows.windowStart, windowStart),
-      ),
-    )
-    .limit(1);
+export interface ScoreResult {
+  anomalyScore: number;
+  /** anomalyScore × fiabilidad de la referencia. */
+  confidence: number;
+}
 
-  if (!current) return null; // aggregateWindow() no corrió para esta ventana todavía
+/**
+ * Puntúa una ventana. Puro (sin base de datos): las señales sin datos se excluyen y
+ * el resto se renormaliza. La desviación y la persistencia usan los reportes
+ * **ponderados**, igual que la referencia, para que los envíos marcados como
+ * sospechosos no puedan abrir un incidente.
+ *
+ * @param previousWeighted reportes ponderados de las dos ventanas anteriores.
+ * @param hasOfficialNotice hay un comunicado del proveedor verificado y vigente.
+ */
+export function scoreActivity(
+  current: WindowActivity,
+  previousWeighted: readonly number[],
+  reference: Reference,
+  hasOfficialNotice: boolean,
+): ScoreResult {
+  // Sin historial no hay con qué comparar: 0 significa "sin evidencia", no "normal".
+  if (reference.sampleSize === 0) return { anomalyScore: 0, confidence: 0 };
 
-  const { weekday, hour } = getCaracasWeekdayHour(windowStart);
-  const [baseline] = await db
-    .select()
-    .from(baselines)
-    .where(
-      and(
-        eq(baselines.serviceId, serviceId),
-        isNull(baselines.stateId),
-        eq(baselines.weekday, weekday),
-        eq(baselines.hour, hour),
-      ),
-    )
-    .limit(1);
+  const zOf = (weighted: number) => modifiedZScore(weighted, reference.median, reference.dispersion);
 
-  // Sin línea base todavía (primerísima ejecución para este bucket):
-  // no hay con qué comparar. anomaly_score=0, confidence=0 — nunca "normal
-  // confirmado", sino "sin evidencia" (lo refleja insufficient_data en la
-  // capa API, no un 0 disfrazado de certeza).
-  if (!baseline || baseline.sampleSize === 0) {
-    return { anomalyScore: 0, confidence: 0, technicalScore: 0, reliabilityFactor: 0, baselineSampleSize: 0 };
-  }
-
-  // --- 1. Desviación (40%) ---
-  const z = modifiedZScore(current.totalReports, baseline.medianReports, baseline.dispersion);
-  const deviationScore = clamp((Math.max(z, 0) / 6) * 100); // z<=0 -> 0, z>=6 -> 100
-
-  // --- 2. Diversidad de fuentes únicas (20%) ---
-  const uniqueSourcesScore =
-    current.totalReports > 0 ? clamp((current.uniqueReporters / current.totalReports) * 100) : null;
-
-  // --- 3. Persistencia (15%): últimas 2 ventanas previas + la actual,
-  // aproximando con el mismo baseline (simplificación documentada: cerca
-  // de un cambio de hora, el bucket real podría diferir levemente) ---
-  const priorWindows = await db
-    .select({ totalReports: aggregatedWindows.totalReports, windowStart: aggregatedWindows.windowStart })
-    .from(aggregatedWindows)
-    .where(
-      and(
-        eq(aggregatedWindows.serviceId, serviceId),
-        isNull(aggregatedWindows.stateId),
-        lte(aggregatedWindows.windowStart, windowStart),
-        gte(aggregatedWindows.windowStart, new Date(windowStart.getTime() - 2 * windowMinutes * 60_000)),
-      ),
-    )
-    .orderBy(desc(aggregatedWindows.windowStart))
-    .limit(3);
-
-  const elevatedCount = priorWindows.filter(
-    (w) => modifiedZScore(w.totalReports, baseline.medianReports, baseline.dispersion) >= 2,
-  ).length;
-  const persistenceScore = clamp((elevatedCount / 3) * 100);
-
-  // --- 4. Dispersión geográfica (10%): estados distintos con reportes en
-  // esta ventana. Bucket simple, no lineal: 1 estado ya puede ser una
-  // falla regional legítima, no se penaliza fuerte por sí solo ---
-  const perStateRows = await db
-    .select({ stateId: aggregatedWindows.stateId })
-    .from(aggregatedWindows)
-    .where(
-      and(
-        eq(aggregatedWindows.serviceId, serviceId),
-        eq(aggregatedWindows.windowStart, windowStart),
-        gte(aggregatedWindows.totalReports, 1),
-      ),
-    );
-  const distinctStates = new Set(perStateRows.map((r) => r.stateId).filter(Boolean)).size;
-  const geoDispersionScore =
-    current.totalReports === 0
-      ? null
-      : distinctStates <= 1
-        ? 40
-        : distinctStates <= 3
-          ? 70
-          : 100;
-
-  // --- 5. Técnico (10%): sin fuente de datos todavía (ENABLE_TECHNICAL_
-  // CHECKS=false, sin polling real implementado) — se excluye, no se
-  // simula. Ver docs/00-PLAN-MAESTRO.md, pendientes de la Etapa 3. ---
-  const technicalScoreSignal: number | null = null;
-
-  // --- 6. Confirmación oficial (5%) ---
-  // Solo cuenta una actualización VERIFICADA antes de esta ventana.
-  // Borradores, registros sin verificar y publicaciones futuras no deben
-  // elevar una señal estadística ni aparentar confirmación del proveedor.
-  const recentOfficial = await db
-    .select({ publishedAt: officialUpdates.publishedAt, verifiedAt: officialUpdates.verifiedAt })
-    .from(officialUpdates)
-    .where(
-      and(
-        eq(officialUpdates.serviceId, serviceId),
-        isNotNull(officialUpdates.verifiedAt),
-        lte(officialUpdates.verifiedAt, windowStart),
-        gte(officialUpdates.publishedAt, new Date(windowStart.getTime() - 24 * 60 * 60_000)),
-        lte(officialUpdates.publishedAt, windowStart),
-      ),
-    )
-    .limit(1);
-  const officialScore = recentOfficial.some((item) =>
-    officialSignalEligible(item.publishedAt, item.verifiedAt, windowStart)) ? 100 : null;
+  const deviation = clamp((Math.max(zOf(current.weightedReports), 0) / 6) * 100); // z>=6 -> 100
+  const uniqueSources = current.totalReports > 0
+    ? clamp((current.uniqueReporters / current.totalReports) * 100)
+    : null;
+  const elevated = [current.weightedReports, ...previousWeighted.slice(0, 2)].filter((w) => zOf(w) >= 2).length;
+  // Un solo estado ya puede ser una falla regional legítima: no se penaliza fuerte.
+  const geoDispersion = current.totalReports === 0
+    ? null
+    : current.distinctStates <= 1 ? 40 : current.distinctStates <= 3 ? 70 : 100;
 
   const anomalyScore = combineWeightedSignals([
-    { weight: WEIGHTS.deviation, score: deviationScore },
-    { weight: WEIGHTS.uniqueSources, score: uniqueSourcesScore },
-    { weight: WEIGHTS.persistence, score: persistenceScore },
-    { weight: WEIGHTS.geoDispersion, score: geoDispersionScore },
-    { weight: WEIGHTS.technical, score: technicalScoreSignal },
-    { weight: WEIGHTS.official, score: officialScore },
+    { weight: WEIGHTS.deviation, score: deviation },
+    { weight: WEIGHTS.uniqueSources, score: uniqueSources },
+    { weight: WEIGHTS.persistence, score: (elevated / 3) * 100 },
+    { weight: WEIGHTS.geoDispersion, score: geoDispersion },
+    // Sin fuente técnica conectada (docs/MONITOREO-REAL.md): se excluye, no se simula.
+    { weight: WEIGHTS.technical, score: null },
+    { weight: WEIGHTS.official, score: hasOfficialNotice ? 100 : null },
   ]);
 
-  const reliability = reliabilityFactor(baseline.sampleSize);
-  const confidence = clamp(anomalyScore * reliability);
-
-  return {
-    anomalyScore,
-    confidence,
-    technicalScore: 0,
-    reliabilityFactor: reliability,
-    baselineSampleSize: baseline.sampleSize,
-  };
+  return { anomalyScore, confidence: clamp(anomalyScore * reliabilityFactor(reference.sampleSize)) };
 }
