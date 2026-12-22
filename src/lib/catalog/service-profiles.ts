@@ -22,6 +22,7 @@ export interface ServiceProfile {
 
 const PROVIDERS: Readonly<Record<string, string>> = {
   'cantv': 'CANTV',
+  'movi-by-bancamiga': 'Bancamiga',
   'digitel': 'Digitel',
   'movistar': 'Movistar',
   'movilnet': 'Movilnet',

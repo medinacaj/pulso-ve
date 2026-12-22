@@ -244,7 +244,7 @@ with sync_playwright() as playwright:
 
     response = page.goto(ROOT + "servicios/", wait_until="networkidle")
     assert response and response.status == 200
-    assert page.locator("#directory-cards .card").count() == 579
+    assert page.locator("#directory-cards .card").count() == 581
     # Every specifically reported missing brand must render a real local icon.
     priority_logos = ["aliexpress", "ebay", "minecraft", "amazon", "tumblr",
                       "youtube-music", "overwatch-2", "pokemon-go", "gta-online",
@@ -321,7 +321,7 @@ with sync_playwright() as playwright:
     assert warzone_logo.evaluate("(el) => el.complete && el.naturalWidth > 0")
     assert warzone.locator(".monogram").get_attribute("hidden") is not None
 
-    assert page.locator("#directory-cards button[data-report]").count() == 579
+    assert page.locator("#directory-cards button[data-report]").count() == 581
     assert page.locator("#directory-cards .demo-label").count() == 0
     assert page.locator("#directory-cards .notice").count() == 0
     page.locator("#directory-sort").select_option("category")
@@ -359,7 +359,7 @@ with sync_playwright() as playwright:
         assert search.input_value() == "" and category.input_value() == ""
         assert not favorites_only.is_checked()
         assert page.locator("#directory-sort").input_value() == "category"
-        assert page.locator("#directory-cards .card:visible").count() == 579
+        assert page.locator("#directory-cards .card:visible").count() == 581
     page.set_viewport_size({"width": 390, "height": 844})
     page.locator("#directory-sort").select_option("name")
     # Every service card should open a full independent profile, not filter the directory.
@@ -412,13 +412,13 @@ with sync_playwright() as playwright:
     page.get_by_role("link", name="Volver a servicios").click()
     page.wait_for_url("**/web-pulso-ve/servicios/", timeout=30000)
     # The directory is populated client-side: navigation can finish before
-    # all 579 cards appear. Wait for real rendering, never weaken the count.
+    # all 581 cards appear. Wait for real rendering, never weaken the count.
     page.wait_for_function(
-        "() => document.querySelectorAll('#directory-cards .card').length === 579",
+        "() => document.querySelectorAll('#directory-cards .card').length === 581",
         timeout=30000,
     )
     assert page.url.endswith("/web-pulso-ve/servicios/")
-    assert page.locator("#directory-cards .card").count() == 579
+    assert page.locator("#directory-cards .card").count() == 581
     # Sort moves a favorited card: the same star must retain focus. In a
     # favorites-only view, a removed star instead focuses the next surviving
     # star or, after the last removal, the filter that controls the empty view.
@@ -497,5 +497,5 @@ with sync_playwright() as playwright:
     other.close()
     mirror.close()
 
-    print("PASS: 579 services; logos exclusive with fallback, 579 quick-report modal actions, simulated form without backend, responsive cards and no external requests")
+    print("PASS: 581 services; logos exclusive with fallback, 581 quick-report modal actions, simulated form without backend, responsive cards and no external requests")
     browser.close()
