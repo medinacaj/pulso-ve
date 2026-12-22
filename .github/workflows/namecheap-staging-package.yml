@@ -88,6 +88,9 @@ jobs:
             exit 1
           fi
           curl -fsS http://127.0.0.1:3057/ >/dev/null
+          # The database can be prepared from the package alone on an empty database.
+          psql "$DATABASE_URL" -c 'CREATE DATABASE pulsove_empty'
+          (cd .next/standalone && DATABASE_URL="${DATABASE_URL%/*}/pulsove_empty" node preparar-base.mjs)
           # The bundled engine cycle must run from the package alone (no tsx, no source).
           (cd .next/standalone && node aggregate-cron.mjs)
           curl -fsS http://127.0.0.1:3057/api/health/engine | grep -q '"status":"ok"'

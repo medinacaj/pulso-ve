@@ -36,9 +36,9 @@ async function rejectEnvironmentFiles(folder, relative = '') {
  * application root. Environment comes from the process (e.g. `node --env-file=...`),
  * never from the package.
  */
-export async function bundleEngineCron(entry, outDir) {
+export async function bundleScript(entry, outDir, name) {
   const { build } = await import('esbuild');
-  const outfile = path.join(outDir, 'aggregate-cron.mjs');
+  const outfile = path.join(outDir, name);
   await build({
     entryPoints: [entry],
     outfile,
@@ -66,6 +66,8 @@ export async function prepareCpanel(root = process.cwd()) {
   const preflight = path.join(sourceRoot, 'scripts', 'preflight-namecheap.mjs');
   const deployGuide = path.join(sourceRoot, 'docs', 'DESPLIEGUE-NAMECHEAP.md');
   const engineCron = path.join(sourceRoot, 'scripts', 'aggregate-cron.ts');
+  const databaseSetup = path.join(sourceRoot, 'scripts', 'prepare-database.ts');
+  const migrations = path.join(sourceRoot, 'drizzle');
 
   if (!(await exists(path.join(standalone, 'server.js')))) {
     throw new Error('Falta .next/standalone/server.js. Ejecuta npm run build primero.');
@@ -98,7 +100,12 @@ export async function prepareCpanel(root = process.cwd()) {
   // Copy read-only startup preflight into application root for the hosting owner.
   await cp(preflight, path.join(standalone, 'preflight-namecheap.mjs'));
   await cp(deployGuide, path.join(standalone, 'INSTALACION-NAMECHEAP.md'));
-  if (await exists(engineCron)) await bundleEngineCron(engineCron, standalone);
+  if (await exists(engineCron)) await bundleScript(engineCron, standalone, 'aggregate-cron.mjs');
+  // Migrations and catalogue, so the database can be prepared from the hosting itself.
+  if (await exists(databaseSetup)) {
+    await bundleScript(databaseSetup, standalone, 'preparar-base.mjs');
+    await cp(migrations, path.join(standalone, 'drizzle'), { recursive: true, force: true });
+  }
   await rejectEnvironmentFiles(standalone);
   return standalone;
 }
@@ -108,6 +115,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     .then((directory) => {
       console.log('Paquete de cPanel preparado en ' + path.relative(process.cwd(), directory));
       console.log('Inicio: server.js; alojamiento: directorio de aplicación fuera de public_html.');
+      console.log('Base de datos (migraciones y catálogo): node --env-file=<archivo privado> preparar-base.mjs');
       console.log('Motor (cron cada 5-15 min): node --env-file=<archivo privado> aggregate-cron.mjs');
     })
     .catch((error) => {

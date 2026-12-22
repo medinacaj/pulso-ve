@@ -109,13 +109,14 @@ export async function runNamecheapPreflight() {
       const [info] = await client`
         select current_setting('server_version_num')::int as version,
           to_regclass('public.services') is not null as services,
-          to_regclass('public.technical_checks') is not null as technical_checks
+          to_regclass('public.technical_checks') is not null as technical_checks,
+          to_regclass('public.engine_runs') is not null as engine_runs
       `;
       database.connected = true;
       database.compatible = Number(info.version) >= 160000;
-      database.schemaPresent = Boolean(info.services && info.technical_checks);
+      database.schemaPresent = Boolean(info.services && info.technical_checks && info.engine_runs);
       if (!database.compatible) result.failures.push('PostgreSQL 16+ no disponible');
-      if (!database.schemaPresent) result.failures.push('Migraciones requeridas; esquema incompleto');
+      if (!database.schemaPresent) result.failures.push('Migraciones requeridas; ejecuta preparar-base.mjs');
     } catch {
       result.failures.push('No es posible verificar PostgreSQL con la conexión configurada');
     } finally {
