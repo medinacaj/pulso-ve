@@ -8,6 +8,8 @@ import { PlatformRow } from '@/components/home/PlatformRow';
 import { ROUTE, isRouteAvailable, categoryHref } from '@/lib/nav';
 import { EngineFreshnessNotice } from '@/components/ui/EngineFreshnessNotice';
 import { getEngineFreshness } from '@/lib/queries/engine';
+import { JsonLd } from '@/components/ui/JsonLd';
+import { websiteJsonLd } from '@/lib/seo';
 
 // Citizen activity is time-sensitive and must not be served from a stale static page.
 export const dynamic = 'force-dynamic';
@@ -33,6 +35,7 @@ export default async function HomePage() {
   return (
     <>
       <HomeAutoRefresh />
+      <JsonLd data={websiteJsonLd()} />
 
       {/* Portada breve y centrada en la búsqueda; la guía de uso vive en el pie (#ayuda). */}
       <section className="home-hero">

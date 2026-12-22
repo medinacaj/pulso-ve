@@ -15,7 +15,9 @@ import { getServiceProfile } from '@/lib/catalog/service-profiles';
 import { getTurnstileSiteKey } from '@/lib/security/turnstile';
 import { EngineFreshnessNotice } from '@/components/ui/EngineFreshnessNotice';
 import { getEngineFreshness } from '@/lib/queries/engine';
-import { categoryHref } from '@/lib/nav';
+import { ROUTE, categoryHref, serviceHref } from '@/lib/nav';
+import { JsonLd } from '@/components/ui/JsonLd';
+import { breadcrumbJsonLd } from '@/lib/seo';
 import { suggestStateCode } from '@/lib/geo';
 
 function formatDateTime(date: Date | null) {
@@ -48,7 +50,7 @@ export async function generateMetadata({
     // El layout añade « | PulsoVE » (antes salía duplicado).
     title: `Reportes de ${service.name}`,
     alternates: { canonical: `/servicios/${encodeURIComponent(service.slug)}` },
-    description: `${service.name}: ${service.description || service.category.name}. Consulta reportes e incidentes registrados, sin confundirlos con disponibilidad confirmada.`,
+    description: `${service.name}: ${(service.description || service.category.name).replace(/\.+$/, '')}. Consulta reportes e incidentes registrados, sin confundirlos con disponibilidad confirmada.`,
   };
 }
 
@@ -64,6 +66,13 @@ export default async function ServiceDetailPage({ params }: { params: Promise<{ 
 
   return (
     <div className="container-page py-8">
+      <JsonLd
+        data={breadcrumbJsonLd([
+          { name: 'Todos los servicios', path: ROUTE.services.href },
+          { name: service.category.name, path: categoryHref(service.category.slug) },
+          { name: service.name, path: serviceHref(service.slug) },
+        ])}
+      />
       <EngineFreshnessNotice freshness={freshness} className="mb-5" />
       {/* Ficha editorial y estado, independientes de las mediciones. */}
       <nav aria-label="Ruta de navegación" className="mb-5 text-sm text-ink-muted">

@@ -26,7 +26,10 @@ export const metadata: Metadata = {
   metadataBase: siteUrl() ?? undefined,
   robots: { index: indexable(), follow: indexable() },
   alternates: siteUrl() ? { canonical: '/' } : undefined,
-  openGraph: { type: 'website', locale: 'es_VE', siteName: 'PulsoVE', title: 'PulsoVE — Servicios en Venezuela y plataformas internacionales', description: 'Observación ciudadana de disponibilidad de servicios en Venezuela. Datos insuficientes no equivalen a normalidad.' },
+  // Sin title ni description: Next usa los de cada página, así un enlace compartido
+  // a una ficha muestra el nombre del servicio y no el de la portada.
+  openGraph: { type: 'website', locale: 'es_VE', siteName: 'PulsoVE' },
+  twitter: { card: 'summary_large_image' },
   title: {
     default: 'PulsoVE — Estado de servicios en Venezuela',
     template: '%s | PulsoVE',
