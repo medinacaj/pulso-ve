@@ -18,7 +18,7 @@ export function TopIssuesBreakdown({ rows }: { rows: IssueBreakdownRow[] }) {
   const activePeriod = PERIODS.find((item) => item.key === period)?.label ?? '24 horas';
 
   return (
-    <section className="service-detail-panel mt-10 rounded-xl border border-border bg-surface p-5 shadow-sm sm:p-7"
+    <section className="service-detail-panel panel mt-10 p-5 shadow-sm sm:p-7"
       aria-labelledby="top-issues-title">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="max-w-2xl">
@@ -37,7 +37,7 @@ export function TopIssuesBreakdown({ rows }: { rows: IssueBreakdownRow[] }) {
             {PERIODS.map(({ key, label }) => (
               <button type="button" key={key} aria-pressed={period === key} onClick={() => setPeriod(key)}
                 className={`rounded-md px-3 py-2 text-xs font-semibold transition-colors ${period === key
-                  ? 'bg-brand-600 text-white'
+                  ? 'bg-primary text-white'
                   : 'text-ink-muted hover:bg-bg'}`}>
                 {label}
               </button>

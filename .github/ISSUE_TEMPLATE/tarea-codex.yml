@@ -1,0 +1,45 @@
+name: Tarea mecánica para Codex
+description: Trabajo rutinario de bajo riesgo que puede hacer Codex (catálogo, pruebas, documentación). El motor, el diseño y la configuración los hace Claude.
+title: "[CODEX] "
+labels: [codex]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Usa esta plantilla **solo** para las tareas de abajo. Si toca el motor, la interfaz/estilos, la configuración,
+        el despliegue, migraciones o dependencias, no es para Codex: pídeselo a Claude.
+  - type: dropdown
+    id: tipo
+    attributes:
+      label: Tipo de tarea
+      options:
+        - Catálogo - añadir servicios (con evidencia pública fechada)
+        - Catálogo - corregir nombre, alias o categoría de un servicio
+        - Pruebas - añadir pruebas a código existente (sin cambiar el código)
+        - Documentación - actualizar o corregir docs/README
+        - Texto - erratas en documentación o catálogo
+    validations:
+      required: true
+  - type: textarea
+    id: solicitud
+    attributes:
+      label: Qué hay que hacer
+      description: Lista concreta. Para servicios nuevos, nombre, categoría y la fuente pública fechada de cada uno.
+    validations:
+      required: true
+  - type: textarea
+    id: aceptacion
+    attributes:
+      label: Criterios de aceptación
+      description: Qué debe quedar comprobado. Si está vacío, Codex lo precisa en el PR antes de programar.
+  - type: checkboxes
+    id: reglas
+    attributes:
+      label: Reglas para Codex
+      options:
+        - label: Rama `codex/<tema>`, PR pequeño, sin fusionar; `npm run typecheck` y `npm test` con el resultado real en el PR.
+          required: true
+        - label: Solo rutas permitidas en AGENTS.md › "Codex: alcance limitado" (el check "Alcance de Codex" lo comprueba).
+          required: true
+        - label: No inventar URLs oficiales, contactos, cobertura ni incidentes; `official_url` sigue en null.
+          required: true

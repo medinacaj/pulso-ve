@@ -6,17 +6,17 @@ plataformas digitales, streaming, videojuegos, delivery y movilidad, y
 apuestas y loterías. No es una copia de Downdetector ni de ninguna plataforma
 existente: identidad visual, arquitectura, código y metodología propios.
 
-**Estado del código (13/11/2026):** catálogo ampliado a 579 fichas, 18 categorías y 47 tipos de problema. La aplicación Next.js dispone de reportes, incidentes, mapas, estadísticas y metodología para trabajar con una base PostgreSQL; el sitio GitHub Pages es solo una demostración sin backend.
+**Estado del código (13/11/2026):** catálogo ampliado a 581 fichas (Kontigo y Movi by Bancamiga añadidos el 19/12/2026), 18 categorías y 47 tipos de problema. La aplicación Next.js dispone de reportes, incidentes, mapas, estadísticas y metodología para trabajar con una base PostgreSQL; el sitio GitHub Pages es solo una demostración sin backend.
 Ver `docs/00-PLAN-MAESTRO.md` y `docs/CATALOGO-SERVICIOS.md` para arquitectura, criterios de incorporación y restricciones de cobertura.
 
 **Aún no está aprobado para indexación ni publicación productiva:** ya existen `src/app/robots.ts`, `src/app/sitemap.ts`, `src/lib/seo.ts` y metadatos Open Graph en `src/app/layout.tsx`. La indexación sigue deshabilitada por defecto y solo se habilita explícitamente con `SITE_URL` válido y `PUBLIC_INDEXABLE=true`. Mientras tanto, `robots.txt` permite el rastreo (salvo `/api/`) para que los buscadores lean el `noindex` de cada página; no usa `Disallow: /`. Faltan favicon, revisar datos estructurados, verificar salida HTTP/SEO en un entorno real, configurar dominio y decidir cuándo permitir indexación. La auditoría original de octubre en `docs/SEO-PENDIENTE.md` es una referencia histórica, no una lista vigente de funcionalidades ausentes.
 
 ## Qué existe hoy
 
-- Esquema completo de base de datos (17 tablas) en Drizzle ORM, con
+- Esquema completo de base de datos (18 tablas) en Drizzle ORM, con
   migraciones generadas y verificadas contra PostgreSQL 16 real (incluida
   una segunda migración aditiva: `reports.network_carrier`).
-- Datos semilla: 24 estados de Venezuela (códigos ISO 3166-2:VE), **579 servicios únicos en 18 categorías**, y 47 tipos de problema. Los 211 servicios previos se conservan; las 368 incorporaciones de listas de Chile, Venezuela e internacionales son candidatas solicitadas y **no tienen verificación individual de presencia o funcionamiento**. Todo servicio semilla está marcado `is_demo: true`; no se inventan URLs oficiales, logos o estadísticas. La geografía de reportes ciudadanos sigue limitada a Venezuela hasta ampliar el modelo de regiones.
+- Datos semilla: 24 estados de Venezuela (códigos ISO 3166-2:VE), **581 servicios únicos en 18 categorías**, y 47 tipos de problema. Los 211 servicios previos se conservan; las 368 incorporaciones de listas de Chile, Venezuela e internacionales son candidatas solicitadas y **no tienen verificación individual de presencia o funcionamiento**. Todo servicio semilla está marcado `is_demo: true`; no se inventan URLs oficiales, logos o estadísticas. La geografía de reportes ciudadanos sigue limitada a Venezuela hasta ampliar el modelo de regiones.
 - **API pública con rutas de datos**: 10 endpoints (ver tabla abajo), con
   validación (zod), rate limiting por identidad anónima (Redis opcional /
   memoria), hash de privacidad (identidad anónima + IP truncada), sobre de
@@ -33,7 +33,7 @@ Ver `docs/00-PLAN-MAESTRO.md` y `docs/CATALOGO-SERVICIOS.md` para arquitectura, 
   tanto en la base de datos como a través de la API pública.
 - Configuración de proyecto (Next.js 16, Tailwind, TypeScript, Vitest) y
   variables de entorno documentadas con valores por defecto seguros.
-- 271 pruebas automatizadas (datos semilla y calidad del catálogo, registro
+- 305 pruebas automatizadas (datos semilla y calidad del catálogo, registro
   de rutas de navegación, privacidad, bandas de estado, integración real de
   `POST /api/reports`, estadística robusta del motor, combinación ponderada
   de señales).
@@ -95,7 +95,7 @@ La página `/servicios/:slug` incluye ahora un panel de resultados HTTPS observa
 
 ## Sondeos HTTPS reales (deshabilitados por defecto)
 
-Se añadió un runner de una sola ejecución: `npm run monitor:run`. Solo se activa explícitamente con `ENABLE_TECHNICAL_CHECKS=true`, endpoints HTTPS activos y fichas de servicios revisadas (`is_demo=false`). No prueba que los 579 servicios del catálogo sean operativos ni declara caídas confirmadas de plataformas. Bloquea destinos privados y DNS de riesgo, valida TLS, usa método HEAD, no sigue redirecciones y guarda observaciones reales en PostgreSQL. **No existe un programador habilitado en Namecheap**: lee [`docs/MONITOREO-REAL.md`](docs/MONITOREO-REAL.md) para configurar un entorno compatible con las restricciones del hosting y revisar autorizaciones antes de activar destinos.
+Se añadió un runner de una sola ejecución: `npm run monitor:run`. Solo se activa explícitamente con `ENABLE_TECHNICAL_CHECKS=true`, endpoints HTTPS activos y fichas de servicios revisadas (`is_demo=false`). No prueba que los 581 servicios del catálogo sean operativos ni declara caídas confirmadas de plataformas. Bloquea destinos privados y DNS de riesgo, valida TLS, usa método HEAD, no sigue redirecciones y guarda observaciones reales en PostgreSQL. **No existe un programador habilitado en Namecheap**: lee [`docs/MONITOREO-REAL.md`](docs/MONITOREO-REAL.md) para configurar un entorno compatible con las restricciones del hosting y revisar autorizaciones antes de activar destinos.
 
 ## El motor de anomalías
 
@@ -103,14 +103,20 @@ Se añadió un runner de una sola ejecución: `npm run monitor:run`. Solo se act
 npm run aggregate:run                                          # modo cron
 npm run aggregate:run -- --window=15 --at=2026-10-01T13:00:00Z # una ventana concreta
 ```
-Agrega (todos los servicios activos), recalcula líneas base, puntúa anomalías
-y actualiza incidentes. **Sin `--at` (modo cron)** procesa solo ventanas
+Agrega los reportes de la ventana, los compara con la referencia habitual, puntúa
+anomalías y actualiza incidentes, todo en una transacción y con un bloqueo que impide
+dos ciclos a la vez. `aggregated_windows` guarda **solo actividad real**; que una ventana
+se procesó consta en `engine_runs`, así que «sin fila» significa cero reportes solo si la
+ventana figura allí. La referencia (mediana + MAD) se calcula al vuelo para los servicios
+con reportes o con un incidente abierto: mismo día y hora con 15 muestras o más; antes, la
+misma hora de todos los días. Los reportes sospechosos pesan 0,2 y no cuentan como
+reportantes distintos. **Sin `--at` (modo cron)** procesa solo ventanas
 **cerradas**: las pendientes desde la última procesada, en orden y como mucho 8
 (2 h), así que una ejecución perdida no deja huecos (el ciclo de incidentes
 exige ventanas consecutivas) y una ventana en curso nunca se agrega a medias.
 Repetirlo sin ventanas pendientes no hace nada, así que el cron puede ir cada
 5 minutos. Con `--at` procesa exactamente la ventana que contiene esa fecha.
-El proyecto no programa el cron: ver `docs/DESPLIEGUE-NAMECHEAP.md`.
+El proyecto no programa el cron: ver `docs/DESPLIEGUE-NAMECHEAP.md`. En el paquete de cPanel el mismo ciclo va empaquetado como `aggregate-cron.mjs` (`node --env-file=<archivo privado> aggregate-cron.mjs`), sin código fuente ni `tsx`.
 
 Si el motor lleva `ENGINE_FRESHNESS_SECONDS` (3600 por defecto) sin ejecutarse,
 inicio, directorio, servicio, incidentes y estadísticas avisan «Datos
@@ -129,18 +135,12 @@ catálogo real — existe solo para ejercitar el motor (brief, sección 28).
 
 ## Qué NO existe todavía
 
-Del frontend: el gráfico principal de la página de servicio (`recharts`
-ya instalado, sin usar), mapa nacional (cartograma — los datos
-`grid_row`/`grid_col` ya existen desde la Etapa 1), página de incidentes
-global, estadísticas, metodología completa. El formulario de reporte
-funciona pero sin Turnstile ni geolocalización (Etapa 5).
+SEO e indexación: robots, sitemap, canonical, Open Graph con imagen, icono, datos estructurados y 404 propia existen; probarlos en el dominio real y la decisión de indexar siguen pendientes de cierre (`docs/SEO-PENDIENTE.md`).
 
-SEO e indexación: los endpoints de robots/sitemap, utilidades canonical y Open Graph existen, pero deben probarse con URL aprobada; favicon, datos estructurados, dominio y la decisión de indexar siguen pendientes de cierre (`docs/SEO-PENDIENTE.md`).
-
-Panel administrativo, autenticación, tiempo real, mediciones técnicas
-activas (sección 10 del brief), moderación — Etapas 5 en adelante. Las
-carpetas para esto ya están planificadas en `src/app` pero sin
-implementar.
+Producto: tiempo real, detección de campañas coordinadas, alertas a usuarios,
+municipios y mediciones técnicas conectadas a fuentes autorizadas (el código existe, sin
+fuentes activas). Turnstile, cuentas y Centro de Control existen, desactivados por
+defecto y sin probar con claves reales.
 
 ## Requisitos
 
@@ -216,7 +216,7 @@ esta carpeta. Cómo llegó aquí el proyecto, qué falta resolver y qué se veri
 | `npm run dev` / `build` / `start` | Next.js (inicio, directorio, página de servicio y API reales). `build` necesita acceso a Google Fonts |
 | `bash scripts/dev-bootstrap.sh` | Entorno de desarrollo desde cero (ver "Instalación"); idempotente, nunca toca un `.env` existente |
 | `npm run typecheck` | `tsc --noEmit` |
-| `npm test` / `test:watch` | Vitest (271 pruebas; las de integración de reportes requieren Postgres real) |
+| `npm test` / `test:watch` | Vitest (305 pruebas; las de integración de reportes requieren Postgres real) |
 | `npm run db:generate` | Genera migración SQL a partir de `schema.ts` |
 | `npm run db:migrate` | `drizzle-kit push` (sincroniza esquema directo, sin historial — útil en dev) |
 | `npm run db:migrate:deploy` | Aplica las migraciones versionadas de `drizzle/` |
@@ -366,7 +366,7 @@ Nunca guardar `DATABASE_URL` ni `ANONYMIZATION_SALT` de producción en Git o en 
 El catálogo y la aplicación Next.js comparten código y recursos de marca, pero **no son el mismo despliegue**:
 
 - **Next.js + PostgreSQL**: los reportes, gráficos e incidentes consumen datos reales de la base configurada. Para afirmar operación pública es necesario verificar el entorno, su esquema migrado, variables seguras y versión exacta de la aplicación desplegada.
-- **Vista previa estática de GitHub Pages**: genera 579 fichas demostrativas con gráficos ficticios claramente identificados y sin transmisión de reportes. Su aprobación en CI no confirma la publicación del bundle ni demuestra monitorización activa.
+- **Vista previa estática de GitHub Pages**: genera 581 fichas demostrativas con gráficos ficticios claramente identificados y sin transmisión de reportes. Su aprobación en CI no confirma la publicación del bundle ni demuestra monitorización activa.
 - **Logos**: recursos locales con procedencia documentada y fallback tipográfico. Véase `docs/LOGOS_EMPRESAS.md`. No se deben sustituir recursos faltantes con logotipos inventados o de otras empresas.
 
 El `package-lock.json` revisado resuelve `next@16.4.6` (actualizado el 28/11/2026: 16.4.1 tenía avisos
@@ -379,7 +379,7 @@ también falla de forma explícita ante avisos altos/críticos o resultados inco
 
 Antes de declarar una entrega pública completa deben comprobarse el despliegue
 real, la configuración y migración de la base de datos, el servicio publicado, la
-seguridad de reportes y la experiencia visual en el sitio final. Los 579 servicios
+seguridad de reportes y la experiencia visual en el sitio final. Los 581 servicios
 del seed no implican monitorización técnica individual de cada proveedor.
 
 ## Seguridad de cambios de esquema

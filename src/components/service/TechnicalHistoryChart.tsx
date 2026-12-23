@@ -79,7 +79,7 @@ export function TechnicalHistoryChart({
   }));
 
   return (
-    <section className="service-detail-panel mt-6 min-w-0 rounded-xl border border-border bg-surface p-5 sm:p-7"
+    <section className="service-detail-panel panel mt-6 min-w-0 p-5 sm:p-7"
       aria-labelledby="technical-history-title">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="max-w-2xl">
@@ -98,7 +98,7 @@ export function TechnicalHistoryChart({
               disabled={catalogOnly || loading}
               onClick={() => void choosePeriod(key)}
               className={'rounded-md px-3 py-2 text-xs font-semibold disabled:opacity-50 ' +
-                (period === key ? 'bg-brand-600 text-white' : 'text-ink-muted hover:bg-bg')}>
+                (period === key ? 'bg-primary text-white' : 'text-ink-muted hover:bg-bg')}>
               {label}
             </button>
           ))}

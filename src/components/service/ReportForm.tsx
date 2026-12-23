@@ -236,7 +236,7 @@ export function ReportForm({
       <button
         type="submit"
         disabled={state.kind === 'sending' || !consent || (turnstileSiteKey !== null && !turnstileToken)}
-        className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
+        className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-[rgb(var(--primary-hover))] disabled:cursor-not-allowed disabled:opacity-50"
       >
         {state.kind === 'sending' ? 'Enviando…' : 'Enviar reporte'}
       </button>

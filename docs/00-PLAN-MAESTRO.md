@@ -158,7 +158,7 @@ incidents + incident_regions + services.status (a añadir: Etapa 3)
 ### Datos
 
 Ver Parte 6 (en el propio `schema.ts`, que ya es la fuente de verdad) —
-17 tablas, descritas con su propósito en los comentarios del archivo.
+18 tablas, descritas con su propósito en los comentarios del archivo.
 
 ### Seguridad
 
@@ -764,3 +764,99 @@ Origen: auditoría integral del 2026-12-05 (hallazgos H-01, H-02, H-03, H-06).
   responde `index, follow` con canonical absoluto.
 - **Pendiente (fuera de este cambio):** cabeceras de seguridad, `label-content-name-mismatch`
   y `target-size` (axe), favicon/OG/JSON-LD, 404 propio, directorio sin paginar.
+
+### Preparación de producción — 2026-12-13 (PR #167, sustituye #165)
+
+- **Ensayo de respaldo:** el fallo de #165 («Restored schema differs: 1 entries (constraint)») no era una restricción perdida. Reproducido con PostgreSQL 16.15: la CHECK de `service_comments` se restaura con los casts en otra posición (equivalente). El verificador compara las CHECK sin casts ni paréntesis; una CHECK ausente o con otros valores sigue fallando. Ensayo completo local en verde (19 tablas, catálogo e historial de Drizzle).
+- **Cron del motor en el paquete:** `build:cpanel` genera `aggregate-cron.mjs` (esbuild, archivo único) para programarlo en cPanel con `node --env-file=... aggregate-cron.mjs`, sin código fuente ni `tsx`. El workflow del paquete lo ejecuta y exige `/api/health/engine` 200.
+- **Verificado en local (modo producción, `node server.js` del paquete):** 286 pruebas Vitest y pruebas de nodo en verde, build real, 200 en portada, directorio, servicio, categoría, mapa, incidentes, estadísticas, metodología, icono, robots y sitemap (603 URL con `PUBLIC_INDEXABLE=true`); 404 real; `noindex` en modo no indexable y en `/cuenta/*`.
+- **Observado, no corregido:** el HTML de `/servicios` pesa ~1,8 MB y la portada ~0,5 MB (579 servicios renderizados), un riesgo de rendimiento en redes móviles lentas. No hay índice `/categorias` (solo `/categorias/[slug]`).
+- **Sin hacer (requiere a la persona propietaria):** base PostgreSQL 16+ real, app en cPanel, cron, dominio/DNS/TLS, Turnstile con claves reales, Search Console. Orden en `docs/DESPLIEGUE-NAMECHEAP.md`, sección «Puesta en producción».
+
+
+### Delegación acotada a Codex — 2026-12-13
+
+- Decisión de la persona propietaria: motor, diseño y configuración los hace siempre Claude;
+  Codex solo tareas mecánicas (catálogo, pruebas nuevas, documentación).
+- `AGENTS.md` › "Codex: alcance limitado" fija la lista cerrada de rutas permitidas y la forma
+  de trabajo (rama `codex/<tema>`, PR pequeño, pruebas, nunca fusionar).
+- Plantilla `.github/ISSUE_TEMPLATE/tarea-codex.yml` (etiqueta `codex`); la plantilla anterior
+  pasa a llamarse "Registrar actualización".
+- Check `.github/workflows/codex-scope.yml` + `scripts/check-codex-scope.mjs`: falla si un PR que
+  no viene de `claude/*` ni `dependabot/*` toca rutas reservadas o borra archivos. Se omite con la
+  etiqueta `alcance-aprobado`. Prueba: `tests/codex-scope.test.mjs` (4, en verde).
+- **No verificado:** el check en GitHub Actions hasta que corra en un PR real; que Codex respete
+  el prefijo de rama (si no, el check igualmente aplica porque solo exime `claude/` y `dependabot/`).
+
+### Rediseño visual de la aplicación — 2026-12-13
+
+Origen: la persona propietaria calificó el diseño del sitio publicado de «pésimo».
+
+- **Ojo:** en `www.pulsove.site`, `/`, `/servicios` y `/servicios/<slug>` siguen sirviendo el
+  HTML estático de la demo (`scripts/build-pages-global-demo.mjs`), no esta app. El
+  rediseño solo se verá ahí cuando el despliegue retire esos `index.html`.
+- **Sistema visual único** (`globals.css`): una paleta semántica por tema (`bg`, `surface`,
+  `surface-2`, `ink`, `border`, `link`, `accent`, `primary`), componentes base
+  (`btn-primary`, `field`, `chip`, `panel`, `segmented`, `eyebrow`…) y fuera las capas de
+  reglas contradictorias con `!important`. Botones de acción en verde azulado `#00735f`
+  (5,8:1); el azul `brand-600` desaparece de botones y pestañas.
+- **Encabezado:** enlaces en un solo color con la página activa marcada (`aria-current`),
+  logotipo con monograma, desplazamiento horizontal con degradado en móvil.
+- **Portada:** cabecera con degradado y búsqueda grande, accesos a 4 categorías, cifras
+  en tarjetas translúcidas; aviso del motor discreto bajo la cabecera; tarjetas
+  destacadas más compactas; las 48 plataformas internacionales pasan a filas compactas
+  en paneles (de ~6 600 px a ~4 500 px de alto en escritorio); metodología en un panel.
+- **Ficha de servicio:** en móvil el botón «Reportar falla» ya no se monta sobre el
+  título ni estrecha el texto a una palabra por línea.
+- **`/servicios`:** pinta 60 entradas y ofrece «Mostrar N más» / «Mostrar todos»; filtros
+  plegados en móvil; clases cortas y símbolo SVG compartido para la estrella. HTML de
+  producción: 1,8 MB → 327 KB (28 KB con gzip). Portada: 546 KB → 230 KB. Las páginas de
+  categoría siguen listando todos sus servicios, así que cada ficha conserva un enlace
+  HTML rastreable (además del sitemap).
+- **Verificado:** typecheck, 286 pruebas, `next build` y `next start`;
+  `tests/home-cards-browser.py` completo contra el build (actualizado para la paginación);
+  contraste de todo el texto visible ≥ AA en 8 páginas × claro/oscuro con un script propio
+  (no axe); cabecera comprobada a mano (≥5,6:1).
+- **No verificado:** el sitio publicado (el sandbox no llega a `pulsove.site`) ni Safari/Firefox
+  (los filtros siempre visibles en escritorio usan `::details-content`; donde no existe,
+  quedan plegables).
+
+### Catálogo: 15 plataformas pedidas — 2026-12-19
+
+- De las 15 plataformas pedidas, 13 ya existían (ver `docs/CATALOGO-SERVICIOS.md`,
+  "Ampliación — 19 de diciembre de 2026"). Nuevas: **Kontigo** y **Movi by Bancamiga**
+  (`banca-y-pagos`). Total: **581 servicios**.
+- Las altas van al final de `servicesSeed` (`december2026ServicesSeed`): los 579 slugs y su
+  orden no cambian. Conteos de pruebas y scripts de la demo de GitHub Pages pasan a 581.
+- **Verificado:** typecheck; 286 de 287 pruebas (la que falla es
+  `privacy.test.ts` "nunca devuelve la IP en texto plano": con la sal aleatoria de este
+  `.env` el hash contiene "190" por azar; no depende de este cambio). `db:seed` dos veces
+  (581 y luego 0 nuevos). `npm run dev`: `/servicios/kontigo`,
+  `/servicios/movi-by-bancamiga` y `/servicios?category=banca-y-pagos` responden 200 con
+  título y canonical propios.
+- **Producción:** la base de pulsove.site tenía 13 servicios; hasta correr `npm run db:seed`
+  allí, ninguna de estas fichas (ni las 579 previas) existe en la app real.
+
+### Motor reestructurado y puesta a punto — 2026-12-22
+
+Origen: la persona propietaria pidió revisar todas las mejoras y reestructurar si hacía
+falta. Conclusión: rehacer desde cero no aporta; el problema estructural era el motor.
+
+- **Medido antes:** el motor guardaba una fila por servicio y ventana aunque no hubiera
+  reportes. Con 14 días simulados y 579–581 servicios: 779 702 filas, 185 MB y 78 s por
+  ciclo (dos sentencias por cada uno de 97 608 grupos). Crecía sin límite.
+- **Ahora:** `engine_runs` registra cada ventana procesada y `aggregated_windows` solo
+  actividad real (migración 0004, conserva el historial). Agregación en una sentencia;
+  referencia al vuelo solo para servicios con señal. Mismo escenario: menos de 1 s.
+- **Fallos corregidos:** los reportes sospechosos contaban igual que los normales; la
+  ventana evaluada formaba parte de su propia referencia; un incidente pasado se volvía «lo
+  habitual»; un fallo a mitad dejaba la ventana por procesada sin puntuar; dos crones
+  podían solaparse. Con poco historial se compara con la misma hora de todos los días:
+  fiabilidad plena en unos 4 días en vez de unas 4 semanas.
+- **Portada y directorio:** una consulta de estado en vez de una por servicio (96 → 12 ms y
+  78 → 6 ms de datos).
+- **Despliegue:** el ZIP incluye `preparar-base.mjs` (migraciones y catálogo).
+- **Web:** cabeceras de seguridad, 404 y error propios, imagen al compartir, título propio
+  por página en redes y datos estructurados (`WebSite`, `BreadcrumbList`).
+- **No verificado:** el sitio publicado, PostgreSQL del hosting, validadores de Google ni
+  tráfico real; los umbrales siguen sin calibrar con reportes reales.

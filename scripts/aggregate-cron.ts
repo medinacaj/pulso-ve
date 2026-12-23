@@ -1,7 +1,6 @@
 /**
  * Ejecuta el motor de detección para todos los servicios activos: agrega,
- * recalcula líneas base, puntúa anomalías y actualiza el ciclo de vida de
- * incidentes (src/lib/engine/cycle.ts).
+ * puntúa anomalías y actualiza el ciclo de vida de incidentes (src/lib/engine/cycle.ts).
  *
  * Sin `--at` (modo cron): procesa las ventanas **cerradas** pendientes desde la
  * última procesada, en orden y como mucho MAX_CATCH_UP_WINDOWS
@@ -35,13 +34,13 @@ async function main() {
   const log = (line: string) => console.log(line);
 
   if (at) {
-    await runEngineCycle(windowStartFor(at, windowMinutes), windowMinutes, { baselineAt: at, log });
+    await runEngineCycle(windowStartFor(at, windowMinutes), windowMinutes, { log });
   } else {
     const pending = windowsToProcess(await lastProcessedWindowStart(), new Date(), windowMinutes);
     if (pending.length === 0) console.log('→ Sin ventanas cerradas pendientes.');
-    for (const [i, windowStart] of pending.entries()) {
-      // Las líneas base se recalculan una vez por ejecución, no por cada ventana recuperada.
-      await runEngineCycle(windowStart, windowMinutes, { recompute: i === 0, log });
+    for (const windowStart of pending) {
+      const { outcome } = await runEngineCycle(windowStart, windowMinutes, { skipIfProcessed: true, log });
+      if (outcome === 'busy') break;
     }
   }
 

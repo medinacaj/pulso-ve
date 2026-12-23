@@ -20,13 +20,13 @@ function timestamp(value: string | null): string {
 export async function OfficialMicrosoftStatus() {
   const feeds = await getMicrosoftOfficialStatuses();
   return (
-    <section className="border-t border-border bg-surface/50" aria-labelledby="microsoft-official-status">
-      <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">Fuentes oficiales</p>
-        <h2 id="microsoft-official-status" className="mt-1 font-display text-xl font-semibold sm:text-2xl">
+    <section className="container-page pt-16" aria-labelledby="microsoft-official-status">
+      <div>
+        <p className="eyebrow">Fuentes oficiales</p>
+        <h2 id="microsoft-official-status" className="section-title mt-1">
           Estado publicado por Microsoft
         </h2>
-        <p className="mt-2 max-w-3xl text-sm text-ink-muted">
+        <p className="section-lead">
           RSS oficiales, consultados por el servidor con caché de cinco minutos. Son comunicados del proveedor,
           independientes de los reportes ciudadanos y de las mediciones de PulsoVE.
         </p>
@@ -34,7 +34,7 @@ export async function OfficialMicrosoftStatus() {
           {feeds.map((feed) => {
             const presentation = PRESENTATION[feed.status];
             return (
-              <li key={feed.id} className="min-w-0 max-w-full break-words [overflow-wrap:anywhere] rounded-xl border border-border bg-surface p-5">
+              <li key={feed.id} className="min-w-0 max-w-full break-words [overflow-wrap:anywhere] panel p-5">
                 <h3 className="font-display font-semibold">{feed.name}</h3>
                 <span className={'mt-3 inline-flex rounded-full border px-3 py-1 text-xs font-semibold ' + presentation.className}>
                   {presentation.label}
@@ -51,7 +51,7 @@ export async function OfficialMicrosoftStatus() {
             );
           })}
         </ul>
-        <p className="mt-4 text-xs text-ink-muted">
+        <p className="mt-4 fine-print">
           Sin entradas RSS no significa disponibilidad comprobada. Las incidencias generales no confirman
           que un servicio específico, un país o una suscripción estén afectados.
         </p>

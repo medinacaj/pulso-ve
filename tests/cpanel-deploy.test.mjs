@@ -71,3 +71,17 @@ test('funciona si no existe carpeta public', async () => {
     assert.equal(await readFile(path.join(root, '.next/standalone/.next/static/chunks/app.js'), 'utf8'), 'ok');
   });
 });
+
+test('empaqueta el ciclo del motor como un único archivo ejecutable sin node_modules', async () => {
+  await fixture(async (root) => {
+    await file(root, '.next/standalone/server.js', 'ok');
+    await file(root, '.next/static/chunks/app.js', 'ok');
+    await file(root, 'scripts/lib/window.ts', 'export const windowLabel = (m: number): string => "ventana " + m;');
+    await file(root, 'scripts/aggregate-cron.ts',
+      'import { windowLabel } from "./lib/window";\nconsole.log(windowLabel(15));');
+    const dir = await prepareCpanel(root);
+    const bundled = path.join(dir, 'aggregate-cron.mjs');
+    const { execFileSync } = await import('node:child_process');
+    assert.equal(execFileSync(process.execPath, [bundled], { cwd: os.tmpdir(), encoding: 'utf8' }).trim(), 'ventana 15');
+  });
+});

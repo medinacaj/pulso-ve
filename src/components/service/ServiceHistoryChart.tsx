@@ -61,7 +61,7 @@ export function ServiceHistoryChart({
   }
 
   return (
-    <section aria-labelledby="history-chart-title" className="min-w-0 rounded-xl border border-border bg-surface p-4 sm:p-6">
+    <section aria-labelledby="history-chart-title" className="service-detail-panel panel min-w-0 p-4 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h2 id="history-chart-title" className="font-display text-lg font-semibold">Histórico de reportes de {serviceName}</h2>
@@ -79,7 +79,7 @@ export function ServiceHistoryChart({
           <div className="flex flex-wrap gap-1 rounded-lg border border-border p-1" aria-label="Periodo del histórico">
             {PERIODS.map((key) => (
               <button key={key} type="button" aria-pressed={key === period} onClick={() => choosePeriod(key)}
-                className={`rounded-md px-3 py-2 text-xs font-semibold transition-colors ${key === period ? 'bg-brand-600 text-white' : 'text-ink-muted hover:bg-border/50'}`}>{key}</button>
+                className={`rounded-md px-3 py-2 text-xs font-semibold transition-colors ${key === period ? 'bg-primary text-white' : 'text-ink-muted hover:bg-border/50'}`}>{key}</button>
             ))}
           </div>
         </fieldset>

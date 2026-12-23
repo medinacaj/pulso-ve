@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Space_Grotesk, Inter, JetBrains_Mono } from 'next/font/google';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
+import { IconSprite } from '@/components/ui/IconSprite';
 import './globals.css';
 import { siteUrl, indexable } from '@/lib/seo';
 
@@ -25,7 +26,10 @@ export const metadata: Metadata = {
   metadataBase: siteUrl() ?? undefined,
   robots: { index: indexable(), follow: indexable() },
   alternates: siteUrl() ? { canonical: '/' } : undefined,
-  openGraph: { type: 'website', locale: 'es_VE', siteName: 'PulsoVE', title: 'PulsoVE — Servicios en Venezuela y plataformas internacionales', description: 'Observación ciudadana de disponibilidad de servicios en Venezuela. Datos insuficientes no equivalen a normalidad.' },
+  // Sin title ni description: Next usa los de cada página, así un enlace compartido
+  // a una ficha muestra el nombre del servicio y no el de la portada.
+  openGraph: { type: 'website', locale: 'es_VE', siteName: 'PulsoVE' },
+  twitter: { card: 'summary_large_image' },
   title: {
     default: 'PulsoVE — Estado de servicios en Venezuela',
     template: '%s | PulsoVE',
@@ -55,6 +59,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body className="flex min-h-screen flex-col font-body antialiased">
+        <IconSprite />
         <Header />
         <main className="flex-1">{children}</main>
         <Footer />

@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, gte, inArray, ne, sql } from 'drizzle-orm';
 import { db } from '@/lib/db/client';
 import { services, categories, reports, incidents } from '@/lib/db/schema';
-import { statusForService } from './status';
+import { getOpenIncidentStatuses } from './status';
 import type { OperationalStatus } from '@/lib/engine/status-bands';
 import { pickFeaturedServices, selectWorldwideSpotlights, toHourlySeries, type HourlyReportRow } from './home-trends';
 import { getRecentSurgeScores } from './report-surges';
@@ -23,6 +23,15 @@ export async function getHomeData() {
   const now = new Date();
   const since24h = new Date(now.getTime() - 24 * 60 * 60 * 1000);
 
+  // Subconsulta agrupada: unir los servicios con todos los reportes históricos
+  // obligaría a recorrerlos enteros en cada visita.
+  const recent = db
+    .select({ serviceId: reports.serviceId, reports24h: sql<number>`count(*)::int`.as('reports_24h') })
+    .from(reports)
+    .where(gte(reports.createdAt, since24h))
+    .groupBy(reports.serviceId)
+    .as('recent');
+
   const serviceRows = await db
     .select({
       id: services.id,
@@ -31,24 +40,21 @@ export async function getHomeData() {
       isDemo: services.isDemo,
       categorySlug: categories.slug,
       categoryName: categories.name,
-      reportsLast24h: sql<number>`count(${reports.id}) filter (where ${reports.createdAt} >= ${since24h.toISOString()})::int`,
+      reportsLast24h: sql<number>`coalesce(${recent.reports24h}, 0)::int`,
     })
     .from(services)
     .innerJoin(categories, eq(categories.id, services.categoryId))
-    .leftJoin(reports, eq(reports.serviceId, services.id))
+    .leftJoin(recent, eq(recent.serviceId, services.id))
     .where(eq(services.active, true))
-    .groupBy(services.id, categories.slug, categories.name)
     .orderBy(asc(services.name));
 
-  const surgeByServiceId = await getRecentSurgeScores(now);
+  const [surgeByServiceId, openStatuses] = await Promise.all([getRecentSurgeScores(now), getOpenIncidentStatuses()]);
 
-  const servicesWithStatus: ServiceSummary[] = await Promise.all(
-    serviceRows.map(async ({ id, ...rest }) => ({
-      ...rest,
-      surgeScore: surgeByServiceId.get(id) ?? 0,
-      status: await statusForService(id),
-    })),
-  );
+  const servicesWithStatus: ServiceSummary[] = serviceRows.map(({ id, ...rest }) => ({
+    ...rest,
+    surgeScore: surgeByServiceId.get(id) ?? 0,
+    status: openStatuses.get(id) ?? 'insufficient_data',
+  }));
 
   const hasAnyActivity = servicesWithStatus.some((s) => s.reportsLast24h > 0);
   const hasRapidSurge = servicesWithStatus.some((s) => s.surgeScore > 0);

@@ -634,9 +634,20 @@ export const originalServicesSeed = [
   { slug: "poe", name: "Poe", categorySlug: "inteligencia-artificial", description: "Plataforma de acceso a asistentes de inteligencia artificial." },
 ] as const;
 
+/**
+ * Altas del 19 de diciembre de 2026, a pedido de la persona propietaria. Se
+ * añaden al final para no alterar el orden de los 579 registros previos.
+ * Fuentes en docs/CATALOGO-SERVICIOS.md (sección "Ampliación — 19 de diciembre").
+ */
+export const december2026ServicesSeed = [
+  { slug: "kontigo", name: "Kontigo", categorySlug: "banca-y-pagos", description: "Aplicación de ahorro, pagos y envíos con saldo en dólares digitales (stablecoins)." },
+  { slug: "movi-by-bancamiga", name: "Movi by Bancamiga", categorySlug: "banca-y-pagos", description: "Aplicación de pago digital del pasaje en unidades de transporte público afiliadas." },
+] as const;
+
 /** Preserve original slugs and all existing records when appending new services. */
 export const servicesSeed = [
   ...originalServicesSeed,
   ...expandRequestedServices(originalServicesSeed),
+  ...december2026ServicesSeed,
 ] as const;
 

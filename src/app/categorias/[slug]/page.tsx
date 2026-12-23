@@ -7,6 +7,8 @@ import { ServiceGrid } from '@/components/directory/ServiceGrid';
 import { ROUTE, categoryHref } from '@/lib/nav';
 import { EngineFreshnessNotice } from '@/components/ui/EngineFreshnessNotice';
 import { getEngineFreshness } from '@/lib/queries/engine';
+import { JsonLd } from '@/components/ui/JsonLd';
+import { breadcrumbJsonLd } from '@/lib/seo';
 
 // Datos en vivo (estado y reportes): se renderiza en cada petición.
 export const dynamic = 'force-dynamic';
@@ -58,6 +60,12 @@ export default async function CategoryPage({ params }: { params: Params }) {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+      <JsonLd
+        data={breadcrumbJsonLd([
+          { name: 'Todos los servicios', path: ROUTE.services.href },
+          { name: category.name, path: categoryHref(category.slug) },
+        ])}
+      />
       <EngineFreshnessNotice freshness={freshness} className="mb-5" />
       <nav aria-label="Ruta de navegación" className="mb-5 text-sm text-ink-muted">
         <Link href={ROUTE.services.href} className="underline underline-offset-2 hover:text-ink">

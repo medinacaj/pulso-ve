@@ -30,6 +30,30 @@ async function rejectEnvironmentFiles(folder, relative = '') {
 }
 
 /**
+ * The incident engine cycle (npm run aggregate:run) normally runs with tsx from the
+ * source tree, which the standalone ZIP does not carry. Bundle it into one
+ * self-contained ESM file so a cPanel cron can run `node aggregate-cron.mjs` from the
+ * application root. Environment comes from the process (e.g. `node --env-file=...`),
+ * never from the package.
+ */
+export async function bundleScript(entry, outDir, name) {
+  const { build } = await import('esbuild');
+  const outfile = path.join(outDir, name);
+  await build({
+    entryPoints: [entry],
+    outfile,
+    bundle: true,
+    platform: 'node',
+    format: 'esm',
+    target: 'node22',
+    logLevel: 'warning',
+    legalComments: 'none',
+    banner: { js: "import { createRequire as __pulsoveRequire } from 'node:module'; const require = __pulsoveRequire(import.meta.url);" },
+  });
+  return outfile;
+}
+
+/**
  * Stage the already-built Next.js standalone artifact for Namecheap cPanel.
  * Does not build, upload, migrate, run cron, or connect to production.
  * cPanel's Application startup file is server.js in the staged root.
@@ -41,6 +65,9 @@ export async function prepareCpanel(root = process.cwd()) {
   const publicAssets = path.join(sourceRoot, 'public');
   const preflight = path.join(sourceRoot, 'scripts', 'preflight-namecheap.mjs');
   const deployGuide = path.join(sourceRoot, 'docs', 'DESPLIEGUE-NAMECHEAP.md');
+  const engineCron = path.join(sourceRoot, 'scripts', 'aggregate-cron.ts');
+  const databaseSetup = path.join(sourceRoot, 'scripts', 'prepare-database.ts');
+  const migrations = path.join(sourceRoot, 'drizzle');
 
   if (!(await exists(path.join(standalone, 'server.js')))) {
     throw new Error('Falta .next/standalone/server.js. Ejecuta npm run build primero.');
@@ -73,6 +100,12 @@ export async function prepareCpanel(root = process.cwd()) {
   // Copy read-only startup preflight into application root for the hosting owner.
   await cp(preflight, path.join(standalone, 'preflight-namecheap.mjs'));
   await cp(deployGuide, path.join(standalone, 'INSTALACION-NAMECHEAP.md'));
+  if (await exists(engineCron)) await bundleScript(engineCron, standalone, 'aggregate-cron.mjs');
+  // Migrations and catalogue, so the database can be prepared from the hosting itself.
+  if (await exists(databaseSetup)) {
+    await bundleScript(databaseSetup, standalone, 'preparar-base.mjs');
+    await cp(migrations, path.join(standalone, 'drizzle'), { recursive: true, force: true });
+  }
   await rejectEnvironmentFiles(standalone);
   return standalone;
 }
@@ -82,6 +115,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     .then((directory) => {
       console.log('Paquete de cPanel preparado en ' + path.relative(process.cwd(), directory));
       console.log('Inicio: server.js; alojamiento: directorio de aplicación fuera de public_html.');
+      console.log('Base de datos (migraciones y catálogo): node --env-file=<archivo privado> preparar-base.mjs');
+      console.log('Motor (cron cada 5-15 min): node --env-file=<archivo privado> aggregate-cron.mjs');
     })
     .catch((error) => {
       console.error('No se pudo preparar paquete de cPanel: ' + error.message);

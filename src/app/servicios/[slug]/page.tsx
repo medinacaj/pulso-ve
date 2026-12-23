@@ -15,7 +15,9 @@ import { getServiceProfile } from '@/lib/catalog/service-profiles';
 import { getTurnstileSiteKey } from '@/lib/security/turnstile';
 import { EngineFreshnessNotice } from '@/components/ui/EngineFreshnessNotice';
 import { getEngineFreshness } from '@/lib/queries/engine';
-import { categoryHref } from '@/lib/nav';
+import { ROUTE, categoryHref, serviceHref } from '@/lib/nav';
+import { JsonLd } from '@/components/ui/JsonLd';
+import { breadcrumbJsonLd } from '@/lib/seo';
 import { suggestStateCode } from '@/lib/geo';
 
 function formatDateTime(date: Date | null) {
@@ -48,7 +50,7 @@ export async function generateMetadata({
     // El layout añade « | PulsoVE » (antes salía duplicado).
     title: `Reportes de ${service.name}`,
     alternates: { canonical: `/servicios/${encodeURIComponent(service.slug)}` },
-    description: `${service.name}: ${service.description || service.category.name}. Consulta reportes e incidentes registrados, sin confundirlos con disponibilidad confirmada.`,
+    description: `${service.name}: ${(service.description || service.category.name).replace(/\.+$/, '')}. Consulta reportes e incidentes registrados, sin confundirlos con disponibilidad confirmada.`,
   };
 }
 
@@ -63,7 +65,14 @@ export default async function ServiceDetailPage({ params }: { params: Promise<{ 
   const freshness = await getEngineFreshness();
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+    <div className="container-page py-8">
+      <JsonLd
+        data={breadcrumbJsonLd([
+          { name: 'Todos los servicios', path: ROUTE.services.href },
+          { name: service.category.name, path: categoryHref(service.category.slug) },
+          { name: service.name, path: serviceHref(service.slug) },
+        ])}
+      />
       <EngineFreshnessNotice freshness={freshness} className="mb-5" />
       {/* Ficha editorial y estado, independientes de las mediciones. */}
       <nav aria-label="Ruta de navegación" className="mb-5 text-sm text-ink-muted">
@@ -72,15 +81,16 @@ export default async function ServiceDetailPage({ params }: { params: Promise<{ 
         <Link href={categoryHref(service.category.slug)} className="underline underline-offset-2 hover:text-ink">{service.category.name}</Link>
         <span aria-hidden="true" className="px-2">/</span>{service.name}
       </nav>
-      <header className="service-detail-panel rounded-xl border border-border bg-surface p-5 sm:p-7">
-        <div className="flex flex-wrap items-start gap-5 sm:flex-nowrap">
-          <div className="h-24 w-28 shrink-0 rounded-xl bg-white p-2 shadow-sm">
+      <header className="service-detail-panel panel p-5 sm:p-7">
+        {/* Móvil: logotipo y botón de reporte en la primera fila; la ficha ocupa todo el ancho debajo. */}
+        <div className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-5 gap-y-4 sm:grid-cols-[auto_minmax(0,1fr)_auto]">
+          <div className="col-start-1 row-start-1 h-16 w-20 shrink-0 rounded-xl bg-white p-1.5 shadow-[0_0_0_1px_rgb(var(--border))] sm:h-24 sm:w-28 sm:p-2">
             <BrandMark slug={service.slug} name={service.name} categorySlug={service.category.slug} />
           </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">{profile.type}</p>
+          <div className="col-span-2 row-start-2 min-w-0 sm:col-span-1 sm:col-start-2 sm:row-start-1">
+            <p className="eyebrow">{profile.type}</p>
             <div className="mt-1 flex flex-wrap items-center gap-3">
-              <h1 className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">{service.name}</h1>
+              <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">{service.name}</h1>
               <StatusBadge status={statusDetail.status} />
             </div>
             <p className="mt-3 max-w-3xl text-sm leading-relaxed text-ink-muted">{profile.description}</p>
@@ -97,10 +107,10 @@ export default async function ServiceDetailPage({ params }: { params: Promise<{ 
               </p>
             )}
             <div className="mt-4 flex flex-wrap gap-2" aria-label="Etiquetas">
-              {profile.tags.map((tag) => <span key={tag} className="rounded-full border border-border bg-bg px-3 py-1 text-xs text-ink-muted">{tag}</span>)}
+              {profile.tags.map((tag) => <span key={tag} className="chip text-ink-muted">{tag}</span>)}
             </div>
           </div>
-          <a href="#reportar" className="inline-flex shrink-0 items-center justify-center rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-[transform,box-shadow,background-color] hover:-translate-y-0.5 hover:bg-red-700 hover:shadow-md active:translate-y-0 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-500 motion-reduce:transform-none">
+          <a href="#reportar" className="col-start-2 row-start-1 self-center justify-self-end inline-flex shrink-0 items-center sm:col-start-3 sm:self-start justify-center rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-[transform,box-shadow,background-color] hover:-translate-y-0.5 hover:bg-red-700 hover:shadow-md active:translate-y-0 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-500 motion-reduce:transform-none">
             ! Reportar falla
           </a>
         </div>
@@ -130,7 +140,7 @@ export default async function ServiceDetailPage({ params }: { params: Promise<{ 
         )}
       </header>
 
-      <section className="service-detail-panel mt-6 rounded-xl border border-border bg-surface p-5 sm:p-7" aria-labelledby="company-overview-title">
+      <section className="service-detail-panel panel mt-6 p-5 sm:p-7" aria-labelledby="company-overview-title">
         <h2 id="company-overview-title" className="font-display text-xl font-semibold">Acerca de la empresa y el servicio</h2>
         <p className="mt-3 max-w-4xl text-sm leading-7 text-ink-muted">{profile.companyOverview}</p>
         <div className="mt-5 grid gap-5 md:grid-cols-2">

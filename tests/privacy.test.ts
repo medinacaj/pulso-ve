@@ -30,7 +30,7 @@ describe('privacy: hashIpPrefix', () => {
 
   it('nunca devuelve la IP en texto plano', () => {
     const hash = hashIpPrefix('190.10.20.1');
-    expect(hash).not.toContain('190');
-    expect(hash).not.toContain('.');
+    // Buscar «190» suelto fallaba al azar: puede aparecer en cualquier hexadecimal.
+    expect(hash).toMatch(/^[a-f0-9]{64}$/);
   });
 });
