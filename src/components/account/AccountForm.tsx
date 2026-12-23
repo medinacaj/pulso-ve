@@ -148,7 +148,7 @@ export function AccountForm({ mode }: { mode: AccountMode }) {
             )}
             {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
             <button type="submit" disabled={busy}
-              className="w-full rounded-lg bg-primary px-4 py-3 text-sm font-semibold text-white disabled:opacity-60">
+              className="w-full rounded-lg bg-primary px-4 py-3 text-sm font-semibold text-on-primary disabled:opacity-60">
               {busy ? 'Procesando…' : details.button}
             </button>
           </form>

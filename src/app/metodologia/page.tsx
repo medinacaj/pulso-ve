@@ -163,18 +163,18 @@ export default function MethodologyPage() {
     <main className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6 sm:pt-11">
       <nav className="text-xs text-ink-muted" aria-label="Ruta de navegación"><Link className="hover:underline" href="/">Inicio</Link><span className="mx-2">/</span>Metodología</nav>
       <header className="mt-5 max-w-4xl">
-        <p className="text-xs font-bold uppercase tracking-[0.2em] text-teal-700 dark:text-teal-300">Cómo funciona PulsoVE</p>
+        <p className="eyebrow">Cómo funciona PulsoVE</p>
         <h1 className="mt-3 font-display text-3xl font-semibold leading-tight tracking-tight sm:text-5xl">Examinamos reportes ciudadanos para identificar posibles problemas de servicio.</h1>
         <p className="mt-5 max-w-3xl text-base leading-7 text-ink-muted">Un aumento de reportes puede ser la primera señal de una interrupción, pero no es una prueba concluyente. PulsoVE reúne la información disponible, compara patrones y explica qué puede —y qué no puede— inferirse.</p>
         <div className="mt-5 flex flex-wrap gap-3">
-          <Link href="/servicios" className="inline-flex items-center rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[rgb(var(--primary-hover))]">Explorar servicios</Link>
+          <Link href="/servicios" className="inline-flex items-center rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-on-primary shadow-sm hover:bg-[rgb(var(--primary-hover))]">Explorar servicios</Link>
           <a href="#deteccion" className="inline-flex items-center rounded-lg border border-border bg-surface px-5 py-3 text-sm font-semibold hover:bg-bg">Cómo detectamos incidentes</a>
         </div>
       </header>
 
       <section className="mt-14" aria-labelledby="guia-title">
         <div className="max-w-3xl">
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-ink-muted">Guía de lectura</p>
+          <p className="eyebrow">Guía de lectura</p>
           <h2 id="guia-title" className="mt-2 font-display text-2xl font-semibold sm:text-3xl">Siete elementos de una ficha de servicio</h2>
           <p className="mt-3 text-sm leading-6 text-ink-muted">Los ejemplos visuales de esta guía explican las funciones. No representan estadísticas actuales ni sustituyen las fichas de cada plataforma.</p>
         </div>
@@ -184,8 +184,8 @@ export default function MethodologyPage() {
               <div className="min-w-0 rounded-xl bg-bg p-4 sm:p-5"><ConceptPreview number={index + 1} /></div>
               <div className="min-w-0 pb-1">
                 <div className="flex items-start gap-4">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-cyan-600 text-lg font-bold text-white" aria-hidden="true">{index + 1}</span>
-                  <div><h3 className="pt-1 font-display text-xl font-semibold">{feature.title}</h3><p className="mt-3 text-sm leading-7 text-ink-muted">{feature.description}</p><p className="mt-3 border-l-2 border-teal-500 pl-3 text-xs leading-6 text-ink-muted">{feature.note}</p></div>
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-signal font-mono text-lg font-semibold text-[#141414]" aria-hidden="true">{index + 1}</span>
+                  <div><h3 className="pt-1 font-display text-xl font-semibold">{feature.title}</h3><p className="mt-3 text-sm leading-7 text-ink-muted">{feature.description}</p><p className="mt-3 border-l-[3px] border-signal pl-3 text-xs leading-6 text-ink-muted">{feature.note}</p></div>
                 </div>
               </div>
             </li>
@@ -195,23 +195,23 @@ export default function MethodologyPage() {
 
       <section id="deteccion" className="mt-16 scroll-mt-20" aria-labelledby="deteccion-title">
         <div className="max-w-3xl">
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-teal-700 dark:text-teal-300">Detección de anomalías</p>
+          <p className="eyebrow">Detección de anomalías</p>
           <h2 id="deteccion-title" className="mt-2 font-display text-2xl font-semibold sm:text-3xl">Cómo identificamos un posible incidente</h2>
           <p className="mt-3 text-sm leading-7 text-ink-muted">No basta con recibir unos pocos reportes. Una señal se interpreta respecto a la actividad histórica, los reportantes distintos y la continuidad del aumento.</p>
         </div>
         <ol className="mt-6 grid gap-3 sm:grid-cols-2">
           {PROCESS.map(([number, title, description]) => (
             <li key={number} className="rounded-xl bg-surface px-5 py-6 shadow-sm">
-              <span className="font-mono text-xs font-semibold text-teal-700 dark:text-teal-300">{number}</span>
+              <span className="font-mono text-xs font-semibold text-ink">{number}</span>
               <h3 className="mt-2 text-lg font-semibold">{title}</h3>
               <p className="mt-2 text-sm leading-7 text-ink-muted">{description}</p>
             </li>
           ))}
         </ol>
         <div className="mt-5 grid gap-3 sm:grid-cols-3">
-          <div className="rounded-xl bg-[#123f47] p-5 text-white"><p className="text-2xl font-bold">90 días</p><p className="mt-1 text-xs leading-5 text-cyan-100">Máximo de referencia histórica por defecto, no seis meses.</p></div>
-          <div className="rounded-xl bg-[#304d72] p-5 text-white"><p className="text-2xl font-bold">15 min</p><p className="mt-1 text-xs leading-5 text-blue-100">Tamaño predeterminado de ventana del motor; no garantiza ejecución automática.</p></div>
-          <div className="rounded-xl bg-[#714b59] p-5 text-white"><p className="text-2xl font-bold">2 + 2</p><p className="mt-1 text-xs leading-5 text-rose-100">Dos reportantes distintos y dos ventanas elevadas como mínimos configurables.</p></div>
+          <div className="rounded-md bg-[#141414] p-5 text-white"><p className="font-mono text-2xl font-semibold text-signal">90 días</p><p className="mt-1 text-xs leading-5 text-[#c9c4ba]">Máximo de referencia histórica por defecto, no seis meses.</p></div>
+          <div className="rounded-md bg-[#141414] p-5 text-white"><p className="font-mono text-2xl font-semibold text-signal">15 min</p><p className="mt-1 text-xs leading-5 text-[#c9c4ba]">Tamaño predeterminado de ventana del motor; no garantiza ejecución automática.</p></div>
+          <div className="rounded-md bg-[#141414] p-5 text-white"><p className="font-mono text-2xl font-semibold text-signal">2 + 2</p><p className="mt-1 text-xs leading-5 text-[#c9c4ba]">Dos reportantes distintos y dos ventanas elevadas como mínimos configurables.</p></div>
         </div>
       </section>
 
@@ -233,10 +233,10 @@ export default function MethodologyPage() {
         </div>
       </section>
 
-      <section className="mt-12 rounded-2xl bg-[#14343f] px-6 py-8 text-white sm:px-8">
+      <section className="mt-12 rounded-md bg-[#141414] px-6 py-8 text-white sm:px-8">
         <h2 className="font-display text-2xl font-semibold">¿Experimentas un problema?</h2>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-200">Busca tu plataforma, revisa su ficha y comparte un reporte. Tu experiencia puede ayudar a identificar patrones, aunque por sí sola no confirma una caída general.</p>
-        <Link href="/servicios" className="mt-5 inline-flex rounded-lg bg-white px-5 py-3 text-sm font-semibold text-[#14343f] hover:bg-slate-100">Buscar un servicio</Link>
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-[#c9c4ba]">Busca tu plataforma, revisa su ficha y comparte un reporte. Tu experiencia puede ayudar a identificar patrones, aunque por sí sola no confirma una caída general.</p>
+        <Link href="/servicios" className="btn-signal mt-5 px-5 py-3">Buscar un servicio</Link>
       </section>
     </main>
   );

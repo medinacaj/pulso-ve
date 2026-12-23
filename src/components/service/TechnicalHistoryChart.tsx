@@ -98,7 +98,7 @@ export function TechnicalHistoryChart({
               disabled={catalogOnly || loading}
               onClick={() => void choosePeriod(key)}
               className={'rounded-md px-3 py-2 text-xs font-semibold disabled:opacity-50 ' +
-                (period === key ? 'bg-primary text-white' : 'text-ink-muted hover:bg-bg')}>
+                (period === key ? 'bg-primary text-on-primary' : 'text-ink-muted hover:bg-bg')}>
               {label}
             </button>
           ))}
@@ -143,7 +143,7 @@ export function TechnicalHistoryChart({
                     <button key={key} type="button" aria-pressed={mode === key}
                       onClick={() => setMode(key)}
                       className={'rounded-md px-3 py-2 text-xs font-semibold ' +
-                        (mode === key ? 'bg-pulse-700 text-white' : 'text-ink-muted hover:bg-bg')}>
+                        (mode === key ? 'bg-primary text-on-primary' : 'text-ink-muted hover:bg-bg')}>
                       {key === 'line' ? 'Línea' : 'Barras'}
                     </button>
                   ))}

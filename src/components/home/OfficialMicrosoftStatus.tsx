@@ -21,9 +21,9 @@ export async function OfficialMicrosoftStatus() {
   const feeds = await getMicrosoftOfficialStatuses();
   return (
     <section className="container-page pt-16" aria-labelledby="microsoft-official-status">
-      <div>
+      <div className="rule-top pt-5">
         <p className="eyebrow">Fuentes oficiales</p>
-        <h2 id="microsoft-official-status" className="section-title mt-1">
+        <h2 id="microsoft-official-status" className="section-title mt-2">
           Estado publicado por Microsoft
         </h2>
         <p className="section-lead">

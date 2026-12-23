@@ -79,7 +79,7 @@ export function ServiceHistoryChart({
           <div className="flex flex-wrap gap-1 rounded-lg border border-border p-1" aria-label="Periodo del histórico">
             {PERIODS.map((key) => (
               <button key={key} type="button" aria-pressed={key === period} onClick={() => choosePeriod(key)}
-                className={`rounded-md px-3 py-2 text-xs font-semibold transition-colors ${key === period ? 'bg-primary text-white' : 'text-ink-muted hover:bg-border/50'}`}>{key}</button>
+                className={`rounded-md px-3 py-2 text-xs font-semibold transition-colors ${key === period ? 'bg-primary text-on-primary' : 'text-ink-muted hover:bg-border/50'}`}>{key}</button>
             ))}
           </div>
         </fieldset>
@@ -88,7 +88,7 @@ export function ServiceHistoryChart({
           <div className="flex flex-wrap gap-1 rounded-lg border border-border p-1">
             {MODES.map((key) => (
               <button key={key} type="button" aria-pressed={key === mode} onClick={() => setMode(key)}
-                className={`rounded-md px-3 py-2 text-xs font-semibold transition-colors ${key === mode ? 'bg-pulse-700 text-white' : 'text-ink-muted hover:bg-border/50'}`}>{MODE_LABELS[key]}</button>
+                className={`rounded-md px-3 py-2 text-xs font-semibold transition-colors ${key === mode ? 'bg-primary text-on-primary' : 'text-ink-muted hover:bg-border/50'}`}>{MODE_LABELS[key]}</button>
             ))}
           </div>
         </fieldset>

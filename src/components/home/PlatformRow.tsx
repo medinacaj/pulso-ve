@@ -10,8 +10,8 @@ import { BrandMark } from './BrandMark';
  */
 export function PlatformRow({ service }: { service: ServiceSummary }) {
   return (
-    <li className="platform-row relative flex min-w-0 items-center gap-3 rounded-xl px-2 py-2">
-      <div className="h-10 w-12 shrink-0 rounded-lg bg-white p-1 shadow-[0_0_0_1px_rgb(var(--border))]">
+    <li className="platform-row relative flex min-w-0 items-center gap-3 px-1 py-2">
+      <div className="h-9 w-11 shrink-0 rounded bg-white p-0.5 shadow-[0_0_0_1px_rgb(var(--border))]">
         <BrandMark slug={service.slug} name={service.name} categorySlug={service.categorySlug} />
       </div>
       <div className="min-w-0 flex-1">

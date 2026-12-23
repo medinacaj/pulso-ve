@@ -12,6 +12,8 @@ const config: Config = {
           2: 'rgb(var(--surface-2) / <alpha-value>)',
         },
         primary: 'rgb(var(--primary) / <alpha-value>)',
+        'on-primary': 'rgb(var(--on-primary) / <alpha-value>)',
+        signal: '#ffd60a',
         ink: {
           DEFAULT: 'rgb(var(--ink) / <alpha-value>)',
           muted: 'rgb(var(--ink-muted) / <alpha-value>)',
@@ -33,18 +35,19 @@ const config: Config = {
           900: '#0b1220',
           950: '#070c15',
         },
+        // Antigua escala «pulse» reasignada a la identidad nueva: amarillo de señal
+        // para trazos y barras; 700 es tinta (solo como fondo con texto claro).
         pulse: {
-          400: '#3fe0c4',
-          500: '#00c2a8',
-          600: '#009c86',
-          // Fondo de botones con texto blanco: 5,8:1 (600 daba 3,4:1).
-          700: '#00735f',
+          400: '#ffe14d',
+          500: '#ffd60a',
+          600: '#e0b800',
+          700: '#141414',
         },
         status: {
-          normal: '#1e9e6b',
-          elevated: '#c98a12',
-          incident: '#d1493f',
-          unknown: '#6b7280',
+          normal: 'rgb(var(--status-normal) / <alpha-value>)',
+          elevated: 'rgb(var(--status-elevated) / <alpha-value>)',
+          incident: 'rgb(var(--status-incident) / <alpha-value>)',
+          unknown: 'rgb(var(--status-unknown) / <alpha-value>)',
         },
       },
       fontFamily: {

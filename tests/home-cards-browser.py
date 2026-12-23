@@ -22,7 +22,8 @@ with sync_playwright() as playwright:
     icon_response = page.request.get(icon_url)
     assert icon_response.status == 200, "The PulsoVE icon must be served"
     assert icon_response.headers.get("content-type", "").startswith("image/svg+xml")
-    assert 'stroke="#00c2a8"' in icon_response.text(), "The SVG must contain the PulsoVE pulse"
+    icon_svg = icon_response.text()
+    assert 'fill="#ffd60a"' in icon_svg and 'stroke="#141414"' in icon_svg, "The SVG must contain the PulsoVE signal pulse"
 
     header = page.locator("header.pulsove-header")
     assert header.count() == 1
@@ -86,25 +87,23 @@ with sync_playwright() as playwright:
     assert global_section.locator("img[alt^='Logotipo identificativo de']").count() >= 15
 
 
-    # Top stripes were the unwanted decoration. Rounded corners and a soft shadow remain.
+    # «Boletín de señal»: the board is numbered rows separated by rules, never
+    # decorative colored stripes, gradients or category-colored borders.
     for card in grid.locator("article.service-tile").all():
         appearance = card.evaluate("""(el) => {
             const s = getComputedStyle(el);
-            return {border:s.borderTopWidth, radius:s.borderTopLeftRadius, shadow:s.boxShadow, gradient:s.backgroundImage};
+            return {top:s.borderTopWidth, left:s.borderLeftWidth, gradient:s.backgroundImage};
         }""")
-        assert appearance["border"] == "0px", appearance
-        assert appearance["radius"] == "13px", appearance
-        assert appearance["shadow"] != "none", appearance
+        assert appearance["top"] == "0px" and appearance["left"] == "0px", appearance
         assert appearance["gradient"] == "none", appearance
+    ranks = grid.locator(".service-rank").all_inner_texts()
+    assert ranks == [f"{i:02d}" for i in range(1, 13)], ranks
 
     # Each product category has a distinct editorial accent; it is not uptime status.
     telecom = page.locator('article.service-tile[data-category="telecomunicaciones"]').first
     banking = page.locator('article.service-tile[data-category="banca-y-pagos"]').first
     assert telecom.count() and banking.count()
     assert telecom.evaluate("(el) => getComputedStyle(el).getPropertyValue('--tile-accent')") != banking.evaluate("(el) => getComputedStyle(el).getPropertyValue('--tile-accent')")
-    sky_wash = telecom.locator("[data-card-logo]").evaluate("(el) => getComputedStyle(el).backgroundColor")
-    gold_wash = banking.locator("[data-card-logo]").evaluate("(el) => getComputedStyle(el).backgroundColor")
-    assert sky_wash != gold_wash, ("Category colors should feel visibly different", sky_wash, gold_wash)
     assert telecom.locator("[data-card-logo]").evaluate(
         "(el) => getComputedStyle(el).backgroundImage") == "none"
     # Ensure small category labels remain readable,
@@ -194,7 +193,7 @@ with sync_playwright() as playwright:
         assert switch_bounds["x"] + switch_bounds["width"] <= width + 1, ("Theme icon off screen", width)
         assert header.locator("nav").evaluate("(el) => getComputedStyle(el).overflowX") == "auto"
         grid_columns = grid.evaluate("(el) => getComputedStyle(el).gridTemplateColumns.split(' ').filter(Boolean).length")
-        assert grid_columns == 2, f"Expected 2 columns at {width}px, got {grid_columns}"
+        assert grid_columns == 1, f"Expected a single ranked column at {width}px, got {grid_columns}"
         overflow = page.evaluate("document.documentElement.scrollWidth - window.innerWidth")
         if overflow > 2:
             # Diagnosticar el elemento responsable, no ocultar el problema con overflow-x:hidden.
@@ -220,7 +219,7 @@ with sync_playwright() as playwright:
             article:box(card),
             link:box(card.querySelector('a[aria-label^="Ver estado y reportes"]')),
             toolbar:box(card.querySelector('[data-card-actions]')),
-            title:box(card.querySelector('[data-card-title]')),
+            title:box(card.querySelector('[data-card-title]')), name:(() => { const r = document.createRange(); r.selectNodeContents(card.querySelector('[data-card-title] h3')); const b = r.getBoundingClientRect(); const h = card.querySelector('[data-card-title] h3').getBoundingClientRect(); return {left:b.left, right:Math.min(b.right, h.right)}; })(),
             logo:box(card.querySelector('[data-card-logo]')),
             chart:box(card.querySelector('[data-card-trend]')),
             alert:box(card.querySelector('a[aria-label^="Reportar falla"]')),
@@ -228,51 +227,42 @@ with sync_playwright() as playwright:
           };
         })""")
         for rect in geometry:
-            assert rect["title"]["top"] >= rect["link"]["top"] - 1, (width, "title must begin full-width card", rect)
-            assert rect["title"]["width"] >= rect["article"]["width"] - 42, (width, "title too narrow", rect)
-            assert rect["title"]["bottom"] <= rect["logo"]["top"] + 1, (width, "title/logo collision", rect)
-            assert rect["link"]["bottom"] <= rect["toolbar"]["top"] + 1, (width, "toolbar must be beneath details", rect)
-            assert rect["toolbar"]["bottom"] <= rect["article"]["bottom"] + 1, (width, "actions escape card", rect)
-            assert rect["logo"]["bottom"] <= rect["chart"]["top"] + 30, (width, "logo/chart collision")
+            assert rect["title"]["top"] >= rect["link"]["top"] - 1, (width, "title must sit inside the row link", rect)
+            assert rect["name"]["right"] <= rect["toolbar"]["left"] + 1, (width, "title/actions collision", rect)
+            assert rect["logo"]["right"] <= rect["title"]["left"] + 1, (width, "logo/title collision", rect)
+            assert rect["toolbar"]["right"] <= rect["article"]["right"] + 1, (width, "actions escape row", rect)
+            assert rect["toolbar"]["bottom"] <= rect["article"]["bottom"] + 1, (width, "actions escape row", rect)
             assert rect["alert"]["right"] + 1 <= rect["star"]["left"], (width, "buttons collide")
-            assert rect["chart"]["width"] >= rect["article"]["width"] - 42, (width, "chart too narrow")
-            assert abs(rect["chart"]["height"] - 60) <= 1, (width, "chart heights differ")
+            if width < 640:
+                assert rect["chart"]["top"] >= rect["title"]["bottom"] - 1, (width, "trend must sit under the name", rect)
+            else:
+                assert rect["chart"]["left"] >= rect["title"]["right"] - 1, (width, "trend column overlaps the name", rect)
+                assert rect["chart"]["right"] <= rect["toolbar"]["left"] + 1, (width, "trend column overlaps actions", rect)
+            assert rect["chart"]["width"] >= 120, (width, "chart too narrow", rect)
+            assert abs(rect["chart"]["height"] - 24) <= 1, (width, "chart heights differ")
         assert max(x["chart"]["width"] for x in geometry) - min(x["chart"]["width"] for x in geometry) < 1, (
-            width, "Charts in a row must have identical widths"
+            width, "Charts in the board must have identical widths"
         )
 
-    # Regression contract for the requested soft corners and elevation at all
-    # target widths. Never replace it with a colored border or top stripe.
+    # Two ranked columns on wide screens; no horizontal overflow at any target width.
     for width in (320, 390, 768, 1280):
         page.set_viewport_size({"width": width, "height": 844})
-        article = grid.locator("article.service-tile").first
-        appearance = article.evaluate("""(el) => {
-            const style = getComputedStyle(el);
-            return {
-              top: style.borderTopWidth,
-              radius: style.borderTopLeftRadius,
-              shadow: style.boxShadow,
-              image: style.backgroundImage,
-            };
-        }""")
-        assert appearance["top"] == "0px", (width, appearance)
-        assert appearance["radius"] == "13px", (width, appearance)
-        assert appearance["shadow"] != "none", (width, appearance)
-        assert appearance["image"] == "none", (width, appearance)
+        columns = grid.evaluate("(el) => getComputedStyle(el).gridTemplateColumns.split(' ').filter(Boolean).length")
+        assert columns == (2 if width >= 1024 else 1), (width, columns)
         assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2"), width
 
     article = grid.locator("article.service-tile").first
-    default_shadow = article.evaluate("(el) => getComputedStyle(el).boxShadow")
+    page.mouse.move(0, 0)
+    page.wait_for_timeout(200)
+    default_bg = article.evaluate("(el) => getComputedStyle(el).backgroundColor")
     article.hover()
     page.wait_for_timeout(300)
-    raised_shadow = article.evaluate("(el) => getComputedStyle(el).boxShadow")
-    assert raised_shadow != default_shadow, "Hover must provide tactile elevation"
+    hover_bg = article.evaluate("(el) => getComputedStyle(el).backgroundColor")
+    assert hover_bg != default_bg, "Hover must highlight the row"
     assert article.evaluate(contrast_js) >= 4.5, "Hover category label must retain contrast"
     article.locator('a[aria-label^="Ver estado y reportes"]').focus()
-    assert article.evaluate("(el) => el.matches(':focus-within')"), "Keyboard focus must reach the card"
+    assert article.evaluate("(el) => el.matches(':focus-within')"), "Keyboard focus must reach the row"
     page.evaluate("document.documentElement.classList.add('dark')")
-    dark_shadow = article.evaluate("(el) => getComputedStyle(el).boxShadow")
-    assert dark_shadow != "none", "Dark mode should keep depth"
     page.wait_for_timeout(250)
     assert article.evaluate(contrast_js) >= 4.5, "Dark hover category must retain contrast"
     page.evaluate("document.documentElement.classList.remove('dark')")
@@ -322,14 +312,12 @@ with sync_playwright() as playwright:
     page.set_viewport_size({"width": 390, "height": 844})
     link = page.get_by_role("link", name="Ver estado y reportes de CANTV")
     assert link.get_attribute("href") == "/servicios/cantv"
-    # Click the empty lower-left part of the footer, outside both action
-    # buttons. It must open the service even though the content link ends
-    # above the footer. Verify real navigation, not just CSS declarations.
+    # Click the rank number, outside the name and both action buttons. The
+    # stretched link must open the service. Verify real navigation.
     first_article = link.locator("xpath=..")
-    footer = first_article.locator("[data-card-actions]")
-    footer_box = footer.bounding_box()
-    assert footer_box is not None
-    page.mouse.click(footer_box["x"] + 12, footer_box["y"] + footer_box["height"] / 2)
+    rank_box = first_article.locator(".service-rank").bounding_box()
+    assert rank_box is not None
+    page.mouse.click(rank_box["x"] + rank_box["width"] / 2, rank_box["y"] + rank_box["height"] / 2)
     page.wait_for_url("**/servicios/cantv", timeout=30000)
     assert page.get_by_role("heading", name="Acerca de la empresa y el servicio").count() == 1
     page.go_back(wait_until="networkidle")

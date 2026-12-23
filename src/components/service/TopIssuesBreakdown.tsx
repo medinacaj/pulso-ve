@@ -37,7 +37,7 @@ export function TopIssuesBreakdown({ rows }: { rows: IssueBreakdownRow[] }) {
             {PERIODS.map(({ key, label }) => (
               <button type="button" key={key} aria-pressed={period === key} onClick={() => setPeriod(key)}
                 className={`rounded-md px-3 py-2 text-xs font-semibold transition-colors ${period === key
-                  ? 'bg-primary text-white'
+                  ? 'bg-primary text-on-primary'
                   : 'text-ink-muted hover:bg-bg'}`}>
                 {label}
               </button>

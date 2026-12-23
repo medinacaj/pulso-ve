@@ -38,9 +38,11 @@ Ver `docs/00-PLAN-MAESTRO.md` y `docs/CATALOGO-SERVICIOS.md` para arquitectura, 
   `POST /api/reports`, estadística robusta del motor, combinación ponderada
   de señales).
 - **Página de inicio real** (`/`): buscador, panel de "pulso nacional" con
-  datos en vivo, incidentes activos, servicios, metodología resumida.
-  Header, footer, modo oscuro con selector y tipografía (Space Grotesk +
-  Inter + JetBrains Mono) ya están en su lugar para el resto del sitio.
+  datos en vivo, incidentes activos, tablero numerado de servicios, índice de
+  categorías, plataformas globales y metodología resumida.
+  Identidad visual «Boletín de señal» (2026-12-23): papel, tinta y un único
+  amarillo de señal; encabezado y pie negros; modo oscuro con selector;
+  tipografía Bricolage Grotesque + Instrument Sans + IBM Plex Mono.
 - **Directorio de servicios real** (`/servicios`): búsqueda, filtro por
   categoría y estado, tres órdenes, vista tarjetas/lista — todo vía
   formulario GET, sin depender de JavaScript para funcionar.

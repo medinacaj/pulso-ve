@@ -860,3 +860,25 @@ falta. Conclusión: rehacer desde cero no aporta; el problema estructural era el
   por página en redes y datos estructurados (`WebSite`, `BreadcrumbList`).
 - **No verificado:** el sitio publicado, PostgreSQL del hosting, validadores de Google ni
   tráfico real; los umbrales siguen sin calibrar con reportes reales.
+
+### Identidad visual nueva «Boletín de señal» — 2026-12-23
+
+Origen: la persona propietaria pidió un diseño nuevo pensado desde cero (el rediseño del
+2026-12-13 conservaba la identidad anterior). Se mostró una propuesta con capturas antes de
+abrir el PR.
+
+- **Identidad:** paleta papel/tinta con un solo acento amarillo (`signal`, #ffd60a); los
+  colores de estado pasan a variables CSS con versión clara y oscura. Logo nuevo (pulso
+  negro sobre cuadrado amarillo) en `icon.svg`, encabezado e imagen al compartir.
+  Tipografías Bricolage Grotesque, Instrument Sans e IBM Plex Mono.
+- **Portada:** franja con hora de Caracas y totales, titular con buscador grande y caja de
+  cifras en vivo; los servicios destacados son un tablero de filas numeradas (2 columnas
+  en escritorio); índice de categorías y plataformas globales en columnas.
+- **Resto:** encabezado y pie negros, `bg-primary text-on-primary` en botones (blanco sobre
+  tinta en claro, tinta sobre amarillo en oscuro), metodología y avisos con el acento.
+- **Sin cambios:** rutas, metadatos, canonical, sitemap, datos y funcionamiento.
+- **Verificado:** `npm run typecheck`, `npm test` (305), `npm run build`,
+  `tests/home-cards-browser.py` contra `next start` (adaptada al tablero en filas) y
+  contraste AA en 8 páginas y ambos temas (0 fallos).
+- **No verificado:** el sitio publicado (sigue sirviendo la demo estática en `/`,
+  `/servicios` y fichas) ni navegadores distintos de Chromium.
