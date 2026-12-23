@@ -877,6 +877,10 @@ abrir el PR.
 - **Resto:** encabezado y pie negros, `bg-primary text-on-primary` en botones (blanco sobre
   tinta en claro, tinta sobre amarillo en oscuro), metodología y avisos con el acento.
 - **Sin cambios:** rutas, metadatos, canonical, sitemap, datos y funcionamiento.
+- **Ajuste tras la revisión (mismo día):** el «!» de reporte rápido pasa a botón rojo con
+  icono y texto «Reportar»; en móvil va bajo la tendencia. El favorito queda como estrella
+  pequeña en gris que solo se colorea al activarse. La ficha abre con la pregunta «¿Te está
+  fallando X?» y un botón grande «Sí, tengo un problema» que lleva al formulario.
 - **Verificado:** `npm run typecheck`, `npm test` (305), `npm run build`,
   `tests/home-cards-browser.py` contra `next start` (adaptada al tablero en filas) y
   contraste AA en 8 páginas y ambos temas (0 fallos).

@@ -82,12 +82,11 @@ export default async function ServiceDetailPage({ params }: { params: Promise<{ 
         <span aria-hidden="true" className="px-2">/</span>{service.name}
       </nav>
       <header className="service-detail-panel panel p-5 sm:p-7">
-        {/* Móvil: logotipo y botón de reporte en la primera fila; la ficha ocupa todo el ancho debajo. */}
-        <div className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-5 gap-y-4 sm:grid-cols-[auto_minmax(0,1fr)_auto]">
+        <div className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-4 gap-y-4 sm:gap-x-5">
           <div className="col-start-1 row-start-1 h-16 w-20 shrink-0 rounded-xl bg-white p-1.5 shadow-[0_0_0_1px_rgb(var(--border))] sm:h-24 sm:w-28 sm:p-2">
             <BrandMark slug={service.slug} name={service.name} categorySlug={service.category.slug} />
           </div>
-          <div className="col-span-2 row-start-2 min-w-0 sm:col-span-1 sm:col-start-2 sm:row-start-1">
+          <div className="col-start-2 row-start-1 min-w-0">
             <p className="eyebrow">{profile.type}</p>
             <div className="mt-1 flex flex-wrap items-center gap-3">
               <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">{service.name}</h1>
@@ -110,8 +109,17 @@ export default async function ServiceDetailPage({ params }: { params: Promise<{ 
               {profile.tags.map((tag) => <span key={tag} className="chip text-ink-muted">{tag}</span>)}
             </div>
           </div>
-          <a href="#reportar" className="col-start-2 row-start-1 self-center justify-self-end inline-flex shrink-0 items-center sm:col-start-3 sm:self-start justify-center rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-[transform,box-shadow,background-color] hover:-translate-y-0.5 hover:bg-red-700 hover:shadow-md active:translate-y-0 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-500 motion-reduce:transform-none">
-            ! Reportar falla
+        </div>
+
+        {/* La acción principal de la ficha, formulada como pregunta directa. */}
+        <div className="report-callout mt-6 flex flex-col gap-3 rounded-md p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+          <div>
+            <p className="font-display text-xl font-extrabold tracking-tight sm:text-2xl">¿Te está fallando {service.name}?</p>
+            <p className="mt-1 text-sm">Cuéntalo en menos de un minuto. Es anónimo y ayuda a otras personas.</p>
+          </div>
+          <a href="#reportar" className="report-callout-btn">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><use href="#i-alert" /></svg>
+            Sí, tengo un problema
           </a>
         </div>
 

@@ -142,16 +142,34 @@ h1, h2, h3 { text-wrap: balance; }
   }
   .segmented > button[aria-pressed='true'] { background-color: rgb(var(--primary)); color: rgb(var(--on-primary)); }
 
+  /* Favorito discreto: estrella pequeña en gris; solo toma color cuando está activa. */
   .fav {
-    @apply flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-ink transition-colors hover:bg-surface-2;
+    @apply flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-ink-muted transition-colors hover:text-ink;
   }
+  .fav svg { width: 18px; height: 18px; }
+  .fav[aria-pressed='true'] { color: rgb(var(--ink)); }
 
-  /* Botón rojo de reporte rápido: icono pequeño, independiente del enlace. */
+  /* Reporte rápido: botón rojo con icono y texto visible, la acción principal de cada fila. */
   .quick-report {
-    @apply relative flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-red-600 text-white transition-colors hover:bg-red-700;
+    @apply relative inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md bg-red-600 px-3 text-[13px] font-bold text-white transition-colors hover:bg-red-700;
   }
+  /* Tablero a dos columnas: botón algo más compacto para que el nombre quepa. */
+  .service-tile .quick-report { @apply lg:gap-1 lg:px-2.5 lg:text-xs; }
 }
-.dark .fav { color: #ffd60a; }
+.dark .fav[aria-pressed='true'] { color: #ffd60a; }
+
+/* Pregunta de reporte en la ficha: bloque amarillo de señal con botón rojo grande. */
+.report-callout { background: #ffd60a; color: #141414; box-shadow: inset 0 0 0 2px #141414; }
+.report-callout-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+  min-height: 3rem; padding: .75rem 1.25rem; border-radius: 6px;
+  background: #dc2626; color: #fff; font-weight: 800; font-size: 1rem;
+  box-shadow: 3px 3px 0 #141414; transition: transform .12s, box-shadow .12s, background-color .12s;
+}
+.report-callout-btn:hover { background: #b91c1c; transform: translate(-1px, -1px); box-shadow: 4px 4px 0 #141414; }
+.report-callout-btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #141414; }
+.report-callout-btn:focus-visible { outline: 3px solid #141414; outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .report-callout-btn, .report-callout-btn:hover, .report-callout-btn:active { transform: none; } }
 
 /* Logotipo o monograma (BrandMark): clases cortas porque se repite cientos de veces. */
 .bm { display: flex; height: 100%; width: 100%; align-items: center; justify-content: center; }

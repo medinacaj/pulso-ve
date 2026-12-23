@@ -228,7 +228,11 @@ with sync_playwright() as playwright:
         })""")
         for rect in geometry:
             assert rect["title"]["top"] >= rect["link"]["top"] - 1, (width, "title must sit inside the row link", rect)
-            assert rect["name"]["right"] <= rect["toolbar"]["left"] + 1, (width, "title/actions collision", rect)
+            if width < 640:
+                assert rect["toolbar"]["top"] >= rect["chart"]["bottom"] - 1, (width, "mobile actions belong under the trend", rect)
+                assert abs(rect["alert"]["left"] - rect["chart"]["left"]) <= 2, (width, "report button aligns with the trend", rect)
+            else:
+                assert rect["name"]["right"] <= rect["toolbar"]["left"] + 1, (width, "title/actions collision", rect)
             assert rect["logo"]["right"] <= rect["title"]["left"] + 1, (width, "logo/title collision", rect)
             assert rect["toolbar"]["right"] <= rect["article"]["right"] + 1, (width, "actions escape row", rect)
             assert rect["toolbar"]["bottom"] <= rect["article"]["bottom"] + 1, (width, "actions escape row", rect)
@@ -324,9 +328,16 @@ with sync_playwright() as playwright:
     quick = page.get_by_role("link", name="Reportar falla de CANTV")
     assert quick.count() == 1
     assert quick.get_attribute("href") == "/servicios/cantv#reportar"
-    assert "bg-red-600" in (quick.get_attribute("class") or ""), "Alert must have red danger styling"
-    assert quick.evaluate("(el) => Math.round(el.getBoundingClientRect().width)") <= 40, "Quick report icon must be small"
-    assert quick.inner_text().strip() == "!", "Exclamation icon should replace large report button"
+    # The report action must say what it does: red button with visible text.
+    assert quick.evaluate("(el) => getComputedStyle(el).backgroundColor") == "rgb(220, 38, 38)", "Report must keep red danger styling"
+    assert quick.inner_text().strip() == "Reportar", "Report button needs a visible label, not only an icon"
+    assert quick.evaluate("(el) => Math.round(el.getBoundingClientRect().height)") >= 36, "Report target too small"
+    # The favorite is deliberately subtle: small, muted, no filled background.
+    fav = quick.locator("xpath=..").locator("button[aria-label*=\"favoritos\"]")
+    fav_style = fav.evaluate("""(el) => { const s = getComputedStyle(el); const r = el.getBoundingClientRect();
+        return {w: r.width, bg: s.backgroundColor, color: s.color}; }""")
+    assert fav_style["w"] <= 32 and fav_style["bg"] in ("rgba(0, 0, 0, 0)", "transparent"), fav_style
+    assert fav_style["color"] != quick.evaluate("(el) => getComputedStyle(el).backgroundColor"), fav_style
     quick.click()
     page.wait_for_url("**/servicios/cantv*", timeout=30000)
     print("QUICK REPORT TARGET:", page.url, flush=True)

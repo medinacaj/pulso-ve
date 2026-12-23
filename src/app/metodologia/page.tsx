@@ -103,7 +103,7 @@ function ConceptPreview({ number }: { number: number }) {
         <div className="rounded-lg border border-border bg-bg px-3 py-3"><span className="block text-[11px] text-ink-muted">Estado</span><strong className="mt-1 block font-medium">Seleccionar</strong></div>
       </div>
       <p className="text-xs text-ink-muted">Opcionales: ciudad, operador y detalles.</p>
-      <span className="inline-flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white"><span aria-hidden="true" className="font-black">!</span> Reportar falla</span>
+      <span className="quick-report self-start"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><use href="#i-alert" /></svg> Reportar</span>
     </div>
   );
   if (number === 4) return (

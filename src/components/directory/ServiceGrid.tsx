@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useView } from './ViewToggle';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { FavoriteButton } from '@/components/home/FavoriteButton';
+import { QuickReport } from '@/components/home/QuickReport';
 import { BrandMark } from '@/components/home/BrandMark';
 import { FAVORITES_CHANGE_EVENT, browserFavoriteStorage, favoriteState } from '@/lib/favorites';
 import type { DirectoryService } from '@/lib/queries/directory';
@@ -155,13 +156,5 @@ export function ServiceGrid({ services, pageSize }: { services: DirectoryService
         </div>
       )}
     </>
-  );
-}
-
-function QuickReport({ slug, name }: { slug: string; name: string }) {
-  return (
-    <Link href={`/servicios/${encodeURIComponent(slug)}#reportar`} aria-label={`Reportar falla de ${name}`} title={`Reportar falla de ${name}`} className="quick-report bg-red-600">
-      <span aria-hidden="true" className="text-lg font-black leading-none">!</span>
-    </Link>
   );
 }

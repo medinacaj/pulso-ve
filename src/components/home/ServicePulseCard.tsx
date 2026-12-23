@@ -4,11 +4,12 @@ import { sparklinePolyline } from '@/lib/queries/home-trends';
 import type { ServiceSummary } from '@/lib/queries/home';
 import { FavoriteButton } from './FavoriteButton';
 import { BrandMark } from './BrandMark';
+import { QuickReport } from './QuickReport';
 
 /**
  * Fila del tablero de servicios destacados: puesto, logotipo, nombre, curva real
  * de 24 h, cifra y estado. Toda la fila abre la ficha mediante un enlace nativo
- * extendido; reporte rápido y favorito siguen siendo controles independientes,
+ * extendido; reporte rápido (con texto visible) y favorito discreto son controles independientes,
  * nunca anidados dentro del enlace. El color de categoría identifica el tema,
  * no la gravedad.
  */
@@ -26,12 +27,12 @@ export function ServicePulseCard({
       <article
         data-category={service.categorySlug}
         data-rapid-surge={service.surgeScore > 0 ? 'true' : 'false'}
-        className="service-tile flex min-w-0 items-center"
+        className="service-tile flex min-w-0 flex-wrap items-center sm:flex-nowrap"
       >
         <Link
           href={`/servicios/${encodeURIComponent(service.slug)}`}
           aria-label={`Ver estado y reportes de ${service.name}`}
-          className="service-tile-link grid min-w-0 flex-1 grid-cols-[auto_auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 py-3 pl-3 pr-1 sm:grid-cols-[auto_auto_minmax(0,1fr)_minmax(0,11rem)] sm:pl-4"
+          className="service-tile-link grid min-w-0 flex-1 basis-full sm:basis-auto grid-cols-[auto_auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 py-3 pl-3 pr-1 sm:grid-cols-[auto_auto_minmax(0,1fr)_minmax(0,11rem)] sm:pl-4 lg:grid-cols-[auto_auto_minmax(0,1fr)_minmax(0,8.75rem)] lg:gap-x-2.5"
         >
           <span aria-hidden="true" className="service-rank flex h-7 w-8 items-center justify-center rounded text-xs font-semibold text-ink-muted">
             {String(rank).padStart(2, '0')}
@@ -39,7 +40,7 @@ export function ServicePulseCard({
           <div data-card-logo className="h-10 w-12 shrink-0 rounded bg-white p-0.5 shadow-[0_0_0_1px_rgb(var(--border))]">
             <BrandMark slug={service.slug} name={service.name} categorySlug={service.categorySlug} />
           </div>
-          <div data-card-title className="min-w-0 pr-[5.5rem] sm:pr-0">
+          <div data-card-title className="min-w-0">
             <h3 className="truncate font-display text-[15px] font-bold leading-tight tracking-tight text-ink sm:text-base">
               {service.name}
             </h3>
@@ -82,15 +83,8 @@ export function ServicePulseCard({
           </div>
         </Link>
 
-        <div data-card-actions className="service-tile-actions absolute right-2 top-2.5 z-20 flex shrink-0 items-center gap-1 sm:static sm:pr-3">
-          <Link
-            href={`/servicios/${encodeURIComponent(service.slug)}#reportar`}
-            aria-label={`Reportar falla de ${service.name}`}
-            title={`Reportar falla de ${service.name}`}
-            className="quick-report bg-red-600"
-          >
-            <span aria-hidden="true" className="text-lg font-black leading-none">!</span>
-          </Link>
+        <div data-card-actions className="service-tile-actions relative z-20 flex w-full items-center justify-between gap-2 pb-3 pl-[6.5rem] pr-3 lg:gap-0.5 lg:pr-2 sm:w-auto sm:justify-end sm:pb-0 sm:pl-0">
+          <QuickReport slug={service.slug} name={service.name} />
           <FavoriteButton slug={service.slug} name={service.name} inline />
         </div>
       </article>

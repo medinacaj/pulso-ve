@@ -8,6 +8,11 @@ export function IconSprite() {
           stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"
         />
       </symbol>
+      <symbol id="i-alert" viewBox="0 0 24 24">
+        <path d="M12 3 2.5 20h19L12 3Z" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" />
+        <path d="M12 10v4.5" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+        <circle cx="12" cy="17.2" r="1.3" fill="currentColor" />
+      </symbol>
     </svg>
   );
 }
