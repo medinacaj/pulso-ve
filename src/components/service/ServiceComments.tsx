@@ -125,7 +125,7 @@ export function ServiceComments({
         )}
         {result === 'error' && <p role="alert" className="text-sm text-status-incident">{message}</p>}
         <button type="submit" disabled={!consent || body.trim().length < 15 || result === 'sending'}
-          className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-[rgb(var(--primary-hover))] disabled:cursor-not-allowed disabled:opacity-50">
+          className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-on-primary hover:bg-[rgb(var(--primary-hover))] disabled:cursor-not-allowed disabled:opacity-50">
           {result === 'sending' ? 'Enviando…' : 'Enviar comentario'}
         </button>
       </form>

@@ -12,3 +12,6 @@ tsconfig.tsbuildinfo
 # Archivos personales de Claude Code (no se versionan)
 CLAUDE.local.md
 .claude/settings.local.json
+
+# Capturas que generan las pruebas de navegador (CI las sube como artefactos)
+artifacts/
