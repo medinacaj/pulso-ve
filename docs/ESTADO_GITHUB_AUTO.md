@@ -1,13 +1,13 @@
 # Estado GitHub automático — medinacaj/pulso-ve
 
-**Consulta UTC:** 2026-12-24 17:28:46 UTC
+**Consulta UTC:** 2026-12-25 17:25:32 UTC
 
 > Solo metadatos GitHub. CI ≠ despliegue, demo ≠ producción, N/D ≠ éxito.
 > Archivo generado: no modificar decisiones, secretos ni registros manuales.
 
 ## Rama predeterminada
 - Rama: `main`
-- SHA: `2444fbe08c968105a9cab6f07c67ea9b596c725b`
+- SHA: `c8a0d5ca586e5e44163415b26926fc94cc573d53`
 
 ## PR abiertos
 - [#176](https://github.com/medinacaj/pulso-ve/pull/176) open | SHA `60c8df0fba5620df6c12448586e9f8b5388c75c4`
@@ -41,7 +41,8 @@
 - [#5](https://github.com/medinacaj/pulso-ve/issues/5)
 
 ## Últimas ejecuciones Actions
-- [51634573873](https://github.com/medinacaj/pulso-ve/actions/runs/51634573873) in_progress | SHA `2444fbe08c968105a9cab6f07c67ea9b596c725b`
+- [51821589999](https://github.com/medinacaj/pulso-ve/actions/runs/51821589999) in_progress | SHA `c8a0d5ca586e5e44163415b26926fc94cc573d53`
+- [51634573873](https://github.com/medinacaj/pulso-ve/actions/runs/51634573873) success | SHA `2444fbe08c968105a9cab6f07c67ea9b596c725b`
 - [51396796438](https://github.com/medinacaj/pulso-ve/actions/runs/51396796438) success | SHA `aeab82becfa08271e33dee6885354ab268f7b861`
 - [51284072580](https://github.com/medinacaj/pulso-ve/actions/runs/51284072580) skipped | SHA `8084dcfeb8f3553469831532426dcfb6d07ba5dc`
 - [51284072442](https://github.com/medinacaj/pulso-ve/actions/runs/51284072442) success | SHA `a2f990a802a3c74090aacc4e9fc9d24967ee3f94`
@@ -50,7 +51,6 @@
 - [51284072317](https://github.com/medinacaj/pulso-ve/actions/runs/51284072317) success | SHA `a2f990a802a3c74090aacc4e9fc9d24967ee3f94`
 - [51251733538](https://github.com/medinacaj/pulso-ve/actions/runs/51251733538) skipped | SHA `734154d1a031943d2c1caccead8ec02f23139c13`
 - [51251733439](https://github.com/medinacaj/pulso-ve/actions/runs/51251733439) failure | SHA `734154d1a031943d2c1caccead8ec02f23139c13`
-- [51251733426](https://github.com/medinacaj/pulso-ve/actions/runs/51251733426) success | SHA `734154d1a031943d2c1caccead8ec02f23139c13`
 
 ## Estado del entorno
 - **N/D: despliegue no verificado por GitHub Actions.**
